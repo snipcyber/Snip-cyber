@@ -100,7 +100,7 @@ test('popup signup requiring email confirmation remains signed out', async () =>
   assert.equal(h.root.__authMode, 'login');
   assert.equal(h.password.value, '');
   assert.match(h.status.textContent, /confirm your account/);
-  assert.equal(h.actions.length, 0);
+  assert.deepEqual(h.actions, ['email-focus']);
 });
 
 test('popup signup does not claim sign-in when persisted session cannot be verified', async () => {
