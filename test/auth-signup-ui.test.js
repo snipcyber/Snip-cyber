@@ -82,15 +82,14 @@ test('popup signup progress is displayed only once in the authentication panel',
   let resolveSignup;
   const h = popupHarness([], 'signup');
   const pending = new Promise(resolve => { resolveSignup = resolve; });
-  const originalSend = h.root;
   // Replace the harness request with a deferred response so the in-flight UI can be inspected.
   const context = {
     activeRoot: h.root,
     sendRuntimeMessageWithTimeout: async () => pending,
     console
   };
-  const fn = extractFunction(contentSource, 'async function submitAuth()', '\\n  function showPlanChooser(root)');
-  vm.runInNewContext(`${fn}\\nglobalThis.runSubmitAuth = submitAuth;`, context);
+  const fn = extractFunction(contentSource, 'async function submitAuth()', '\n  function showPlanChooser(root)');
+  vm.runInNewContext(`${fn}\nglobalThis.runSubmitAuth = submitAuth;`, context);
   const running = context.runSubmitAuth();
   assert.equal(h.status.textContent, 'Creating your account…');
   assert.notEqual(h.mainStatus.textContent, 'Creating your account…');
