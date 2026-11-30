@@ -170,7 +170,55 @@ test('PDF signup rejects a user object when session verification itself failed',
   assert.equal(h.actions.includes('refresh'), false);
 });
 
+test('popup login verifies the persisted session before signing in', async () => {
+  const h = popupHarness([
+    { ok: true, user: { id: 'login-response-user' } },
+    { ok: true, user: { id: 'verified-login-user' } }
+  ], 'login');
+  await h.run();
+  assert.deepEqual(h.calls.map(x => x.type), ['SNIP_AUTH_LOGIN', 'SNIP_AUTH_GET_SESSION']);
+  assert.equal(h.panel.hidden, true);
+  assert.ok(h.actions.some(x => Array.isArray(x) && x[0] === 'auth-ui' && x[1] === 'verified-login-user'));
+  assert.ok(h.actions.includes('plan-chooser'));
+});
+
+test('popup login stays signed out when persisted session verification fails', async () => {
+  const h = popupHarness([
+    { ok: true, user: { id: 'login-response-user' } },
+    { ok: false, user: { id: 'stale-user' } }
+  ], 'login');
+  await h.run();
+  assert.equal(h.panel.hidden, false);
+  assert.doesNotMatch(h.mainStatus.textContent, /Signed in successfully/);
+  assert.match(h.status.textContent, /Login could not be verified/);
+  assert.equal(h.actions.some(x => Array.isArray(x) && x[0] === 'auth-ui'), false);
+  assert.equal(h.actions.includes('plan-chooser'), false);
+});
+
+test('PDF login verifies the persisted session before signing in', async () => {
+  const h = pdfHarness([
+    { ok: true, user: { id: 'login-response-user' } },
+    { ok: true, user: { id: 'verified-pdf-user' } }
+  ], 'login');
+  await h.run();
+  assert.deepEqual(h.calls.map(x => x.type), ['SNIP_AUTH_LOGIN', 'SNIP_AUTH_GET_SESSION']);
+  assert.equal(h.elements.auth.hidden, true);
+  assert.deepEqual(h.actions, ['refresh']);
+  assert.match(h.elements.status.textContent, /Logged in successfully/);
+});
+
+test('PDF login rejects a user object when session verification itself failed', async () => {
+  const h = pdfHarness([
+    { ok: true, user: { id: 'login-response-user' } },
+    { ok: false, user: { id: 'stale-user' } }
+  ], 'login');
+  await h.run();
+  assert.equal(h.elements.auth.hidden, false);
+  assert.match(h.elements['auth-status'].textContent, /could not verify your login/i);
+  assert.equal(h.actions.includes('refresh'), false);
+});
+
 test('popup and PDF login code still performs session verification', () => {
   assert.match(contentSource, /if \(!result\.user\)/);
-  assert.match(pdfSource, /const sessionState = await send\(\{type: 'SNIP_AUTH_GET_SESSION'\}\)/);
+  assert.match(pdfSource, /if \(!sessionState\?\.ok \|\| !sessionState\.user\)/);
 });
