@@ -78,6 +78,28 @@ function pdfHarness(replies, mode = 'signup') {
   return { run: () => context.runSubmitAuth(), calls, actions, elements, context };
 }
 
+test('popup signup progress is displayed only once in the authentication panel', async () => {
+  let resolveSignup;
+  const h = popupHarness([], 'signup');
+  const pending = new Promise(resolve => { resolveSignup = resolve; });
+  const originalSend = h.root;
+  // Replace the harness request with a deferred response so the in-flight UI can be inspected.
+  const context = {
+    activeRoot: h.root,
+    sendRuntimeMessageWithTimeout: async () => pending,
+    console
+  };
+  const fn = extractFunction(contentSource, 'async function submitAuth()', '\\n  function showPlanChooser(root)');
+  vm.runInNewContext(`${fn}\\nglobalThis.runSubmitAuth = submitAuth;`, context);
+  const running = context.runSubmitAuth();
+  assert.equal(h.status.textContent, 'Creating your account…');
+  assert.notEqual(h.mainStatus.textContent, 'Creating your account…');
+  resolveSignup({ ok: true, needsEmailConfirmation: true });
+  await running;
+  assert.match(h.status.textContent, /confirm your account/);
+  assert.notEqual(h.mainStatus.textContent, 'Creating your account…');
+});
+
 test('popup signup with an immediate session verifies it, signs in, and opens plan chooser', async () => {
   const h = popupHarness([
     { ok: true, needsEmailConfirmation: false },
