@@ -826,7 +826,7 @@
       }
 
       const sessionState = await send({type: 'SNIP_AUTH_GET_SESSION'});
-      if (!sessionState?.user) {
+      if (!sessionState?.ok || !sessionState.user) {
         $('auth-status').textContent = 'The request completed, but Snip could not verify your login. Please try logging in again.';
         return;
       }
