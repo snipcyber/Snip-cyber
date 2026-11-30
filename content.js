@@ -271,6 +271,7 @@
         const sessionState = await sendRuntimeMessageWithTimeout(
           { type: "SNIP_AUTH_GET_SESSION" }, 12000
         );
+        if (!root.isConnected) return;
         if (!sessionState?.ok || !sessionState.user) {
           status.textContent = "Your account was created, but Snip could not verify a sign-in session. Please log in.";
           if (mainStatus) mainStatus.textContent = "Account created. Please log in to continue.";
