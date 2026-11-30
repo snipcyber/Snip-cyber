@@ -797,15 +797,31 @@
       }
 
       if (submittingMode === 'signup') {
-        // Supabase may require email confirmation before a session is issued.
-        // Tell the user the correct next step instead of implying they can log in immediately.
-        $('auth-status').textContent = r.needsEmailConfirmation
-          ? 'Check your email to confirm your account, then log in.'
-          : 'Account created. You can now log in.';
         authMode = 'login';
         submit.textContent = 'Log in';
         $('password').value = '';
         $('password').placeholder = 'Password';
+
+        if (r.needsEmailConfirmation) {
+          $('auth-status').textContent = 'Check your email to confirm your account, then log in.';
+          $('email').focus();
+          return;
+        }
+
+        // When Supabase issues a session during signup, verify that the
+        // background worker persisted it before presenting the user as signed in.
+        const signupSession = await send({type: 'SNIP_AUTH_GET_SESSION'});
+        if (!signupSession?.ok || !signupSession.user) {
+          $('auth-status').textContent = 'Your account was created, but Snip could not verify a sign-in session. Please log in.';
+          $('email').focus();
+          return;
+        }
+
+        $('auth').hidden = true;
+        $('email').value = '';
+        $('password').value = '';
+        await refresh();
+        $('status').textContent = 'Account created and signed in successfully.';
         return;
       }
 
