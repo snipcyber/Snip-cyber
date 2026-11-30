@@ -288,15 +288,18 @@
         await refreshUsage(root);
         return;
       }
-      if (!result.user) {
-        status.textContent = "Login could not be completed. Please try again.";
-        if (mainStatus) mainStatus.textContent = "Login could not be completed. Please try again.";
+      const loginSession = await sendRuntimeMessageWithTimeout(
+        { type: "SNIP_AUTH_GET_SESSION" }, 12000
+      );
+      if (!loginSession?.ok || !loginSession.user) {
+        status.textContent = "Login could not be verified. Please try logging in again.";
+        if (mainStatus) mainStatus.textContent = "Login could not be verified. Please try again.";
         return;
       }
       root.querySelector(".snip-auth-panel").hidden = true;
       email.value = "";
       password.value = "";
-      updateAuthUI(result.user);
+      updateAuthUI(loginSession.user);
       status.textContent = "Signed in successfully.";
       if (mainStatus) mainStatus.textContent = "Signed in successfully.";
       showPlanChooser(root);
