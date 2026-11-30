@@ -241,7 +241,6 @@
     password.disabled = true;
     const previousLabel = submit.textContent;
     status.textContent = mode === "signup" ? "Creating your account…" : "Logging in…";
-    if (mainStatus) mainStatus.textContent = status.textContent;
     try {
       const result = await sendRuntimeMessageWithTimeout({
         type: mode === "signup" ? "SNIP_AUTH_SIGNUP" : "SNIP_AUTH_LOGIN",
