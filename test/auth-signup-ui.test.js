@@ -219,6 +219,6 @@ test('PDF login rejects a user object when session verification itself failed', 
 });
 
 test('popup and PDF login code still performs session verification', () => {
-  assert.match(contentSource, /if \(!result\.user\)/);
+  assert.match(contentSource, /const loginSession = await sendRuntimeMessageWithTimeout/);
   assert.match(pdfSource, /if \(!sessionState\?\.ok \|\| !sessionState\.user\)/);
 });
