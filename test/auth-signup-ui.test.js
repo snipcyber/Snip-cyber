@@ -42,7 +42,8 @@ function popupHarness(replies, mode = 'signup') {
     activeRoot: root,
     sendRuntimeMessageWithTimeout: async message => {
       calls.push(message);
-      return replies[replyIndex++];
+      const reply = replies[replyIndex++];
+      return typeof reply === "function" ? reply(message, root) : reply;
     },
     updateAuthUI: user => actions.push(['auth-ui', user.id]),
     showPlanChooser: () => actions.push('plan-chooser'),
@@ -221,4 +222,21 @@ test('PDF login rejects a user object when session verification itself failed', 
 test('popup and PDF login code still performs session verification', () => {
   assert.match(contentSource, /const loginSession = await sendRuntimeMessageWithTimeout/);
   assert.match(pdfSource, /if \(!sessionState\?\.ok \|\| !sessionState\.user\)/);
+});
+
+
+test('popup signup stops UI updates if the popup closes during session verification', async () => {
+  const h = popupHarness([
+    { ok: true, needsEmailConfirmation: false },
+    (_message, root) => {
+      root.isConnected = false;
+      return { ok: true, user: { id: 'user-1' } };
+    }
+  ]);
+  await h.run();
+  assert.deepEqual(h.calls.map(x => x.type), ['SNIP_AUTH_SIGNUP', 'SNIP_AUTH_GET_SESSION']);
+  assert.equal(h.panel.hidden, false);
+  assert.equal(h.actions.some(x => Array.isArray(x) && x[0] === 'auth-ui'), false);
+  assert.equal(h.actions.includes('plan-chooser'), false);
+  assert.equal(h.actions.includes('refresh-usage'), false);
 });
