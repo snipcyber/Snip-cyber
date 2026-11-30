@@ -241,7 +241,6 @@
     password.disabled = true;
     const previousLabel = submit.textContent;
     status.textContent = mode === "signup" ? "Creating your account…" : "Logging in…";
-    if (mainStatus) mainStatus.textContent = status.textContent;
     try {
       const result = await sendRuntimeMessageWithTimeout({
         type: mode === "signup" ? "SNIP_AUTH_SIGNUP" : "SNIP_AUTH_LOGIN",
@@ -255,25 +254,53 @@
         return;
       }
       if (mode === "signup") {
-        // Keep the account-created feedback in one place, not in both status areas.
         root.__authMode = "login";
         submit.textContent = "Log in";
         password.autocomplete = "current-password";
         password.value = "";
-        status.textContent = "Account created. You can now log in.";
-        if (mainStatus) mainStatus.textContent = "Ready to search.";
-        email.focus();
+
+        if (result.needsEmailConfirmation) {
+          status.textContent = "Check your email to confirm your account, then log in.";
+          if (mainStatus) mainStatus.textContent = "Ready to search.";
+          email.focus();
+          return;
+        }
+
+        // Supabase can return a live session immediately when email confirmation
+        // is disabled. Verify the persisted session before changing the UI.
+        const sessionState = await sendRuntimeMessageWithTimeout(
+          { type: "SNIP_AUTH_GET_SESSION" }, 12000
+        );
+        if (!root.isConnected) return;
+        if (!sessionState?.ok || !sessionState.user) {
+          status.textContent = "Your account was created, but Snip could not verify a sign-in session. Please log in.";
+          if (mainStatus) mainStatus.textContent = "Account created. Please log in to continue.";
+          email.focus();
+          return;
+        }
+
+        root.querySelector(".snip-auth-panel").hidden = true;
+        email.value = "";
+        password.value = "";
+        updateAuthUI(sessionState.user);
+        status.textContent = "Account created and signed in successfully.";
+        if (mainStatus) mainStatus.textContent = "Signed in successfully.";
+        showPlanChooser(root);
+        await refreshUsage(root);
         return;
       }
-      if (!result.user) {
-        status.textContent = "Login could not be completed. Please try again.";
-        if (mainStatus) mainStatus.textContent = "Login could not be completed. Please try again.";
+      const loginSession = await sendRuntimeMessageWithTimeout(
+        { type: "SNIP_AUTH_GET_SESSION" }, 12000
+      );
+      if (!loginSession?.ok || !loginSession.user) {
+        status.textContent = "Login could not be verified. Please try logging in again.";
+        if (mainStatus) mainStatus.textContent = "Login could not be verified. Please try again.";
         return;
       }
       root.querySelector(".snip-auth-panel").hidden = true;
       email.value = "";
       password.value = "";
-      updateAuthUI(result.user);
+      updateAuthUI(loginSession.user);
       status.textContent = "Signed in successfully.";
       if (mainStatus) mainStatus.textContent = "Signed in successfully.";
       showPlanChooser(root);
