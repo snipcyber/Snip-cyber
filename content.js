@@ -417,7 +417,7 @@
   }
 
   function formatUsage(data) {
-    if (!data?.ok) return "Plan unavailable";
+    if (!data?.ok) return "Usage status could not be checked. Try again.";
     if (data.plan === "unlimited") return "Unlimited · no Snip limit";
     if (data.plan === "anonymous") return `Free · ${data.remaining} of ${data.limit} free searches`;
     if (data.plan === "pro") return `Pro · ${data.remaining} of ${data.limit} Snips left this month`;
@@ -428,6 +428,12 @@
     const usage = root.querySelector(".snip-usage");
     const result = await sendRuntimeMessage({ type: "SNIP_GET_USAGE" });
     if (!usage || !root.isConnected) return result;
+    if (!result?.ok) {
+      // Do not clear a previously verified plan selection because a temporary
+      // usage API failure is not evidence that the user has changed plans.
+      usage.textContent = "Usage status could not be checked. Try again.";
+      return result;
+    }
     usage.textContent = formatUsage(result);
     updatePlanCardState(root, result);
     const upgradeCopy = root.querySelector(".snip-upgrade-copy");

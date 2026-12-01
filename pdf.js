@@ -745,7 +745,7 @@
     });
   }
   function usageText(x) {
-    if (!x?.ok) return 'Plan unavailable';
+    if (!x?.ok) return 'Usage status could not be checked. Try again.';
     if (x.plan === 'unlimited') return 'Unlimited · no Snip limit';
     if (x.plan === 'anonymous' || x.plan === 'free') return `Free · ${x.remaining} of ${x.limit} searches left today`;
     if (x.plan === 'pro') return `Pro · ${x.remaining} of ${x.limit} Snips left this month`;
