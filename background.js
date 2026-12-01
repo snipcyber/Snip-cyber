@@ -284,7 +284,7 @@ async function requestSnipEvidence(question, blocks, reservationId) {
   if (!reservationId) throw new Error("A valid usage reservation is required.");
   const controller = new AbortController();
   const { session, apiKey } = await getSnipRequestIdentity();
-  const timeoutId = setTimeout(() => controller.abort(), 30000);
+  const timeoutId = setTimeout(() => controller.abort(), 100000);
   try {
     const response = await fetch(`${globalThis.SNIP_CONFIG.apiOrigin}/api/find`, {
       method: 'POST',
@@ -379,7 +379,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
             ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {})
           },
           body: JSON.stringify({ question: message.question, url: message.url, reservation_id: message.reservationId }),
-          signal: AbortSignal.timeout(100000)
+          signal: AbortSignal.timeout(130000)
         });
         const data = await response.json().catch(() => ({}));
         sendResponse(response.ok ? { ok: true, data } : { ok: false, error: data.error || 'PDF search failed.' });
