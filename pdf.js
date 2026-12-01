@@ -725,10 +725,15 @@
         clearTimeout(timeoutId);
         resolve(value);
       };
+      const timeoutMs = message?.type === 'SNIP_BACKEND_PDF_FIND'
+        ? 140000
+        : message?.type === 'SNIP_BACKEND_PDF_SUMMARY'
+          ? 70000
+          : 16000;
       const timeoutId = setTimeout(() => finish({
         ok: false,
         error: 'Snip did not receive a response. Please try again.'
-      }), 16000);
+      }), timeoutMs);
       try {
         chrome.runtime.sendMessage(message, r => {
           if (chrome.runtime.lastError) finish({ok:false,error:chrome.runtime.lastError.message});
