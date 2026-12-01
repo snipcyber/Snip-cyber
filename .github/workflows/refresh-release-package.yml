@@ -1,4 +1,4 @@
-name: Refresh v2.4.1 Chrome package
+name: Refresh Snip Chrome release package
 
 on:
   push:
@@ -31,7 +31,7 @@ jobs:
           ref: main
           fetch-depth: 1
 
-      - name: Refresh the existing ZIP in place
+      - name: Refresh the retained release ZIP in place
         shell: bash
         run: |
           set -euo pipefail
@@ -59,8 +59,11 @@ jobs:
               }
               assert required <= names, f"Missing files: {sorted(required - names)}"
               manifest = json.loads(archive.read("manifest.json"))
+              source_manifest = json.loads(Path("manifest.json").read_text())
               assert manifest["manifest_version"] == 3
-              assert manifest["version"] == "2.4.1"
+              assert manifest["version"] == source_manifest["version"], (
+                  f"ZIP version {manifest['version']} does not match source version {source_manifest['version']}"
+              )
               background = archive.read("background.js").decode()
               assert "importScripts('snip-config.js', 'ExtPay.js')" in background
               config = archive.read("snip-config.js").decode()
@@ -70,7 +73,7 @@ jobs:
                   source = Path(name)
                   assert source.is_file(), f"Unexpected archive member: {name}"
                   assert hashlib.sha256(archive.read(name)).digest() == hashlib.sha256(source.read_bytes()).digest(), f"Source mismatch: {name}"
-          print(f"Validated {len(names)} files in Snip_2.4.1_FINAL.zip")
+          print(f"Validated {len(names)} files for Snip {manifest['version']} in Snip_2.4.1_FINAL.zip")
           PY
           node --check background.js
           node --check content.js
@@ -87,6 +90,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "Existing package already matches merged source."
           else
-            git commit -m "Refresh v2.4.1 Chrome release package"
+            git commit -m "Refresh Snip Chrome release package"
             git push origin HEAD:main
           fi
