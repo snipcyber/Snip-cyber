@@ -7,6 +7,7 @@ const background = read("../background.js");
 const contentScript = read("../content.js");
 const findApi = read("../api/find.js");
 const pdfApi = read("../api/pdf-find.js");
+const pdfViewer = read("../pdf.js");
 
 test("web search client timeouts allow the backend OpenAI timeout to finish", () => {
   const backendBlock = background.slice(
@@ -40,4 +41,19 @@ test("PDF client timeout exceeds the 120-second backend extraction timeout", () 
 
   assert.equal(backendTimeout, 120000);
   assert.ok(clientTimeout >= backendTimeout + 10000, "PDF client must allow extraction timeout plus response overhead");
+});
+
+test("PDF viewer waits long enough for PDF search and summary requests", () => {
+  const sendBlock = pdfViewer.slice(
+    pdfViewer.indexOf("function send(message)"),
+    pdfViewer.indexOf("function usageText(x)")
+  );
+  const timeouts = sendBlock.match(
+    /const timeoutMs = message\?\.type === 'SNIP_BACKEND_PDF_FIND'\s*\? (\d+)\s*:\s*message\?\.type === 'SNIP_BACKEND_PDF_SUMMARY'\s*\? (\d+)\s*:\s*(\d+);/
+  );
+
+  assert.ok(timeouts, "PDF message timeout must be selected by request type");
+  assert.equal(Number(timeouts[1]), 140000);
+  assert.equal(Number(timeouts[2]), 70000);
+  assert.equal(Number(timeouts[3]), 16000);
 });
