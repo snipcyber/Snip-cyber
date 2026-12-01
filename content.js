@@ -1131,7 +1131,7 @@
           question: query,
           blocks,
           reservationId
-        }, 35000);
+        }, 105000);
         if (!result?.ok) throw new Error(result?.error || "Snip could not reach its AI service.");
         return result.data || {};
       }
