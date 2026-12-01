@@ -284,7 +284,7 @@ async function requestSnipEvidence(question, blocks, reservationId) {
   if (!reservationId) throw new Error("A valid usage reservation is required.");
   const controller = new AbortController();
   const { session, apiKey } = await getSnipRequestIdentity();
-  const timeoutId = setTimeout(() => controller.abort(), 30000);
+  const timeoutId = setTimeout(() => controller.abort(), 100000);
   try {
     const response = await fetch(`${globalThis.SNIP_CONFIG.apiOrigin}/api/find`, {
       method: 'POST',
