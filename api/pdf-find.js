@@ -24,7 +24,7 @@ export const PDF_SIZE_LIMITS = Object.freeze({
 export function getPdfMaxBytes(plan) {
   return PDF_SIZE_LIMITS[plan] || PDF_SIZE_LIMITS.free;
 }
-const DEFAULT_TIMEOUT_MS = 90000;
+const DEFAULT_TIMEOUT_MS = 120000;
 const configuredTimeout = Number(process.env.SNIP_PDF_TIMEOUT_MS);
 const TIMEOUT_MS = Number.isFinite(configuredTimeout) && configuredTimeout >= 10
   ? Math.min(configuredTimeout, DEFAULT_TIMEOUT_MS)
