@@ -218,7 +218,10 @@ async function consumeUsage() {
 }
 
 function isPdfUrl(url) {
-  return /\.pdf(?:[?#]|$)/i.test(String(url || ''));
+  const value = String(url || '');
+  // Some PDF hosts (including arXiv) serve application/pdf from a route
+  // such as /pdf/1706.03762 without a .pdf filename suffix.
+  return /\.pdf(?:[?#]|$)/i.test(value) || /\/pdf(?:\/|$)/i.test(value);
 }
 
 async function openPdfSnip(tab) {
