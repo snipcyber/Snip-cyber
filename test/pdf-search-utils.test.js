@@ -377,7 +377,7 @@ test("extracts the requested M&S liquidity composition from the earliest matchin
     { label: "Undrawn committed syndicated bank revolving credit facility", amount: "£850.0m" },
     { label: "Undrawn uncommitted facilities", amount: "£25.0m" }
   ]);
-  assert.match(result.answer, /Total liquidity: £1,872.1m/);
+  assert.ok(result.answer.includes("Total liquidity: £1,872.1m"));
   assert.equal(result.sourceQuote, blocks[0].text);
 });
 
@@ -390,7 +390,7 @@ test("liquidity extraction recognises plural components wording", () => {
   assert.ok(result);
   assert.equal(result.period, "28 March 2026");
   assert.equal(result.components.length, 3);
-  assert.match(result.answer, /Total liquidity: £1,872\\.1m/);
+  assert.match(result.answer, /Total liquidity: £1,872\.1m/);
 });
 
 test("liquidity extraction joins a disclosure split across PDF text blocks on the same page", () => {
