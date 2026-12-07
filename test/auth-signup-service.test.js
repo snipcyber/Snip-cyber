@@ -42,10 +42,10 @@ test('signup preserves actionable client errors such as duplicate email or weak 
   await assert.rejects(h.run(), /Password should be at least 6 characters/);
 });
 
-test('successful signup persists an immediate Supabase session', async () => {
+test('successful signup creates the account without persisting a login session', async () => {
   const h = makeSignup(null);
   const result = await h.run();
   assert.equal(result.access_token, 'access-token');
-  assert.equal(h.saved.length, 1);
+  assert.equal(h.saved.length, 0);
   assert.equal(h.calls[0].path, '/auth/v1/signup');
 });
