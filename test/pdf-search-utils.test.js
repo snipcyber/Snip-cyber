@@ -381,6 +381,18 @@ test("extracts the requested M&S liquidity composition from the earliest matchin
   assert.equal(result.sourceQuote, blocks[0].text);
 });
 
+test("liquidity extraction recognises plural components wording", () => {
+  const disclosure = "At 28 March 2026, the Group had liquidity of £1,872.1m, comprising cash and cash equivalents of £997.2m, an undrawn committed syndicated bank revolving credit facility of £850.0m, and undrawn uncommitted facilities amounting to £25.0m.";
+  const result = selectLiquidityEvidence(
+    "What was the Group liquidity at 28 March 2026, and what were its components?",
+    [{ id: "p24", index: 10, page: 24, section: "PDF page 24", text: disclosure }]
+  );
+  assert.ok(result);
+  assert.equal(result.period, "28 March 2026");
+  assert.equal(result.components.length, 3);
+  assert.match(result.answer, /Total liquidity: £1,872\\.1m/);
+});
+
 test("liquidity extraction joins a disclosure split across PDF text blocks on the same page", () => {
   const blocks = [
     { id: "p24-a", index: 10, page: 24, section: "PDF page 24", text: "At 28 March 2026, the Group had liquidity of £1,872.1m (2024/25: £1,739.5m)," },
