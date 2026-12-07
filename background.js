@@ -37,7 +37,8 @@ async function supabaseAuth(path, options = {}) {
     try { data = raw ? JSON.parse(raw) : {}; } catch (_) {
       throw new Error('The account service returned an unreadable response. Please try again.');
     }
-    if (!response.ok) {      const message = data.msg || data.error_description || data.message || data.error || `Authentication failed (${response.status}).`;
+    if (!response.ok) {
+      const message = data.msg || data.error_description || data.message || data.error || `Authentication failed (${response.status}).`;
       const error = new Error(String(message));
       error.statusCode = response.status;
       throw error;
@@ -76,7 +77,8 @@ async function getAuthSession() {
       await chrome.storage.local.remove('snip_auth_session');
       return null;
     }
-    console.warn('Snip session refresh failed temporarily; preserving session for retry:', error?.message || error);    return session;
+    console.warn('Snip session refresh failed temporarily; preserving session for retry:', error?.message || error);
+    return session;
   }
 }
 
@@ -115,7 +117,8 @@ async function authSignup(email, password) {
   return data;
 }
 
-async function authLogin(email, password) {  const data = await supabaseAuth('/auth/v1/token?grant_type=password', { body: { email, password } });
+async function authLogin(email, password) {
+  const data = await supabaseAuth('/auth/v1/token?grant_type=password', { body: { email, password } });
   await saveSession(data);
   return data;
 }
@@ -155,6 +158,7 @@ async function getEntitlement() {
           && amount === 1500 && (!nickname || nickname === UNLIMITED_PLAN.toLowerCase())) {
         return { plan: 'unlimited', limit: null, period: 'unlimited', paid: true };
       }
+
       // Never grant a fallback tier for an unknown paid plan. The usage API
       // independently validates ExtensionPay and rejects unrecognized plans.
       throw new Error('Unrecognized paid Snip subscription plan. Please contact support.');
@@ -193,7 +197,8 @@ async function consumeUsage() {
 
   if (!session) {
     const periodKey = localDayKey();
-    const stored = await chrome.storage.local.get('snip_anon_usage');    const record = stored.snip_anon_usage;
+    const stored = await chrome.storage.local.get('snip_anon_usage');
+    const record = stored.snip_anon_usage;
     const used = typeof record === 'object' && record?.periodKey === periodKey && Number.isFinite(record.used)
       ? Math.max(0, record.used)
       : (Number.isFinite(record) ? Math.max(0, record) : 0);
@@ -233,6 +238,7 @@ function isPdfUrl(url) {
   // such as /pdf/1706.03762 without a .pdf filename suffix.
   return /\.pdf(?:[?#]|$)/i.test(value) || /\/pdf(?:\/|$)/i.test(value);
 }
+
 async function openPdfSnip(tab) {
   if (!tab?.id || !isPdfUrl(tab.url)) return false;
   const params = new URLSearchParams({ tabId: String(tab.id), url: String(tab.url) });
@@ -271,7 +277,8 @@ async function openPayment(plan) {
 }
 
 async function requestSnipEvidence(question, blocks, reservationId) {
-  if (typeof question !== 'string' || !question.trim() || question.length > 1000) {    throw new Error('Please enter a shorter, non-empty question.');
+  if (typeof question !== 'string' || !question.trim() || question.length > 1000) {
+    throw new Error('Please enter a shorter, non-empty question.');
   }
   if (!Array.isArray(blocks) || blocks.length === 0 || blocks.length > 120) {
     throw new Error('The page context is invalid. Please try again.');
@@ -310,7 +317,8 @@ async function requestSnipEvidence(question, blocks, reservationId) {
       cache: 'no-store'
     });
     const raw = await response.text();
-    let data = {};    try { data = raw ? JSON.parse(raw) : {}; } catch (_) {
+    let data = {};
+    try { data = raw ? JSON.parse(raw) : {}; } catch (_) {
       throw new Error(`Snip's backend service returned an unreadable response (${response.status}).`);
     }
     if (!response.ok) {
@@ -349,7 +357,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           sendResponse({ ok: false, error: 'The original PDF tab no longer matches this document.' });
           return;
         }
-        await chrome.tabs.update(tabId, { url: target.toString(), active: false });        let actualUrl = '';
+        await chrome.tabs.update(tabId, { url: target.toString(), active: false });
+        let actualUrl = '';
         for (let i = 0; i < 20; i++) {
           await new Promise(resolve => setTimeout(resolve, 150));
           const current = await chrome.tabs.get(tabId).catch(() => null);
@@ -388,7 +397,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
             ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {})
           },
           body: JSON.stringify({ question: message.question, url: message.url, reservation_id: message.reservationId }),
-          signal: AbortSignal.timeout(130000)        });
+          signal: AbortSignal.timeout(130000)
+        });
         const data = await response.json().catch(() => ({}));
         sendResponse(response.ok ? { ok: true, data } : { ok: false, error: data.error || 'PDF search failed.' });
         return;
@@ -427,7 +437,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         sendResponse({ ok: true, ...result });
         return;
       }
-      if (message?.type === 'SNIP_USAGE_RELEASE') {        if (message.reservationId) await usageRequest("release", message.reservationId);
+      if (message?.type === 'SNIP_USAGE_RELEASE') {
+        if (message.reservationId) await usageRequest("release", message.reservationId);
         sendResponse({ ok: true });
         return;
       }
@@ -466,7 +477,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         return;
       }
       sendResponse({ ok: false, error: 'Unknown message' });
-    } catch (error) {      console.error(
+    } catch (error) {
+      console.error(
         'Snip background error in message:',
         message?.type,
         error?.stack || error
@@ -505,7 +517,8 @@ chrome.commands.onCommand.addListener(async command => {
     return;
   }
 
-  await openWebSnip(tab.id);});
+  await openWebSnip(tab.id);
+});
 
 chrome.action.onClicked.addListener(async tab => {
   if (!tab?.id) return;
