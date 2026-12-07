@@ -713,7 +713,7 @@ export function selectLiquidityEvidence(question, blocks) {
   const q = normalized(question);
   if (
     !/\bliquidity\b/i.test(q) ||
-    !/\b(?:what made up|compris|component|break ?down|composition|consist of|include)\b/i.test(q)
+    !/\b(?:what made up|compris|components?|break ?down|composition|consist of|include)\b/i.test(q)
   ) return null;
 
   const requestedDate = String(question || "").match(
