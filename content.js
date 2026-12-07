@@ -266,27 +266,13 @@
           return;
         }
 
-        // Supabase can return a live session immediately when email confirmation
-        // is disabled. Verify the persisted session before changing the UI.
-        const sessionState = await sendRuntimeMessageWithTimeout(
-          { type: "SNIP_AUTH_GET_SESSION" }, 12000
-        );
-        if (!root.isConnected) return;
-        if (!sessionState?.ok || !sessionState.user) {
-          status.textContent = "Your account was created, but Snip could not verify a sign-in session. Please log in.";
-          if (mainStatus) mainStatus.textContent = "Account created. Please log in to continue.";
-          email.focus();
-          return;
-        }
-
-        root.querySelector(".snip-auth-panel").hidden = true;
-        email.value = "";
+        // Signup only creates the account. Keep the user signed out and
+        // require an explicit login with the credentials they just created.
+        status.textContent = "Account successfully created. Please log in.";
+        if (mainStatus) mainStatus.textContent = "Account successfully created. Please log in.";
+        email.value = emailValue;
         password.value = "";
-        updateAuthUI(sessionState.user);
-        status.textContent = "Account created and signed in successfully.";
-        if (mainStatus) mainStatus.textContent = "Signed in successfully.";
-        showPlanChooser(root);
-        await refreshUsage(root);
+        email.focus();
         return;
       }
       const loginSession = await sendRuntimeMessageWithTimeout(

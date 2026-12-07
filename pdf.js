@@ -823,20 +823,12 @@
           return;
         }
 
-        // When Supabase issues a session during signup, verify that the
-        // background worker persisted it before presenting the user as signed in.
-        const signupSession = await send({type: 'SNIP_AUTH_GET_SESSION'});
-        if (!signupSession?.ok || !signupSession.user) {
-          $('auth-status').textContent = 'Your account was created, but Snip could not verify a sign-in session. Please log in.';
-          $('email').focus();
-          return;
-        }
-
-        $('auth').hidden = true;
-        $('email').value = '';
+        // Signup creates the account only. Require the user to log in separately.
+        $('auth-status').textContent = 'Account successfully created. Please log in.';
+        $('status').textContent = 'Account successfully created. Please log in.';
+        $('email').value = email;
         $('password').value = '';
-        await refresh();
-        $('status').textContent = 'Account created and signed in successfully.';
+        $('email').focus();
         return;
       }
 

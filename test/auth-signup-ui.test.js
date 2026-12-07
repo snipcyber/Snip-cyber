@@ -100,18 +100,18 @@ test('popup signup progress is displayed only once in the authentication panel',
   assert.notEqual(h.mainStatus.textContent, 'Creating your account…');
 });
 
-test('popup signup with an immediate session verifies it, signs in, and opens plan chooser', async () => {
-  const h = popupHarness([
-    { ok: true, needsEmailConfirmation: false },
-    { ok: true, user: { id: 'user-1' } }
-  ]);
+test('popup signup creates the account and requires a separate login', async () => {
+  const h = popupHarness([{ ok: true, needsEmailConfirmation: false }]);
   await h.run();
-  assert.deepEqual(h.calls.map(x => x.type), ['SNIP_AUTH_SIGNUP', 'SNIP_AUTH_GET_SESSION']);
-  assert.equal(h.panel.hidden, true);
+  assert.deepEqual(h.calls.map(x => x.type), ['SNIP_AUTH_SIGNUP']);
+  assert.equal(h.panel.hidden, false);
+  assert.equal(h.root.__authMode, 'login');
+  assert.equal(h.email.value, 'person@example.com');
   assert.equal(h.password.value, '');
-  assert.ok(h.actions.some(x => Array.isArray(x) && x[0] === 'auth-ui' && x[1] === 'user-1'));
-  assert.ok(h.actions.includes('plan-chooser'));
-  assert.match(h.mainStatus.textContent, /Signed in successfully/);
+  assert.match(h.status.textContent, /Account successfully created\. Please log in/);
+  assert.match(h.mainStatus.textContent, /Account successfully created\. Please log in/);
+  assert.equal(h.actions.some(x => Array.isArray(x) && x[0] === 'auth-ui'), false);
+  assert.equal(h.actions.includes('plan-chooser'), false);
 });
 
 test('popup signup requiring email confirmation remains signed out', async () => {
@@ -125,30 +125,26 @@ test('popup signup requiring email confirmation remains signed out', async () =>
   assert.deepEqual(h.actions, ['email-focus']);
 });
 
-test('popup signup does not claim sign-in when persisted session cannot be verified', async () => {
-  const h = popupHarness([
-    { ok: true, needsEmailConfirmation: false },
-    { ok: false, user: { id: 'stale-user' } }
-  ]);
+test('popup signup never treats account creation as an authenticated session', async () => {
+  const h = popupHarness([{ ok: true, needsEmailConfirmation: false }]);
   await h.run();
+  assert.deepEqual(h.calls.map(x => x.type), ['SNIP_AUTH_SIGNUP']);
   assert.equal(h.panel.hidden, false);
   assert.doesNotMatch(h.mainStatus.textContent, /Signed in successfully/);
-  assert.match(h.status.textContent, /could not verify a sign-in session/);
-  assert.equal(h.actions.includes('plan-chooser'), false);
+  assert.match(h.status.textContent, /Account successfully created\. Please log in/);
+  assert.equal(h.actions.some(x => Array.isArray(x) && x[0] === 'auth-ui'), false);
 });
 
-test('PDF signup with an immediate session verifies it, hides auth, and refreshes account state', async () => {
-  const h = pdfHarness([
-    { ok: true, needsEmailConfirmation: false },
-    { ok: true, user: { id: 'user-2' } }
-  ]);
+test('PDF signup creates the account and requires a separate login', async () => {
+  const h = pdfHarness([{ ok: true, needsEmailConfirmation: false }]);
   await h.run();
-  assert.deepEqual(h.calls.map(x => x.type), ['SNIP_AUTH_SIGNUP', 'SNIP_AUTH_GET_SESSION']);
-  assert.equal(h.elements.auth.hidden, true);
-  assert.equal(h.elements.email.value, '');
+  assert.deepEqual(h.calls.map(x => x.type), ['SNIP_AUTH_SIGNUP']);
+  assert.equal(h.elements.auth.hidden, false);
+  assert.equal(h.elements.email.value, 'person@example.com');
   assert.equal(h.elements.password.value, '');
-  assert.deepEqual(h.actions, ['refresh']);
-  assert.match(h.elements.status.textContent, /signed in successfully/i);
+  assert.equal(h.actions.length, 1);
+  assert.match(h.elements['auth-status'].textContent, /Account successfully created\. Please log in/);
+  assert.match(h.elements.status.textContent, /Account successfully created\. Please log in/);
 });
 
 test('PDF signup requiring email confirmation remains signed out', async () => {
@@ -160,14 +156,12 @@ test('PDF signup requiring email confirmation remains signed out', async () => {
   assert.equal(h.actions.length, 1); // email focus
 });
 
-test('PDF signup rejects a user object when session verification itself failed', async () => {
-  const h = pdfHarness([
-    { ok: true, needsEmailConfirmation: false },
-    { ok: false, user: { id: 'stale-user' } }
-  ]);
+test('PDF signup never treats account creation as an authenticated session', async () => {
+  const h = pdfHarness([{ ok: true, needsEmailConfirmation: false }]);
   await h.run();
+  assert.deepEqual(h.calls.map(x => x.type), ['SNIP_AUTH_SIGNUP']);
   assert.equal(h.elements.auth.hidden, false);
-  assert.match(h.elements['auth-status'].textContent, /could not verify a sign-in session/);
+  assert.match(h.elements['auth-status'].textContent, /Account successfully created\. Please log in/);
   assert.equal(h.actions.includes('refresh'), false);
 });
 
@@ -225,18 +219,12 @@ test('popup and PDF login code still performs session verification', () => {
 });
 
 
-test('popup signup stops UI updates if the popup closes during session verification', async () => {
-  const h = popupHarness([
-    { ok: true, needsEmailConfirmation: false },
-    (_message, root) => {
-      root.isConnected = false;
-      return { ok: true, user: { id: 'user-1' } };
-    }
-  ]);
+test('popup signup success preserves the email and leaves the user signed out', async () => {
+  const h = popupHarness([{ ok: true, needsEmailConfirmation: false }]);
   await h.run();
-  assert.deepEqual(h.calls.map(x => x.type), ['SNIP_AUTH_SIGNUP', 'SNIP_AUTH_GET_SESSION']);
   assert.equal(h.panel.hidden, false);
+  assert.equal(h.email.value, 'person@example.com');
+  assert.equal(h.password.value, '');
   assert.equal(h.actions.some(x => Array.isArray(x) && x[0] === 'auth-ui'), false);
   assert.equal(h.actions.includes('plan-chooser'), false);
-  assert.equal(h.actions.includes('refresh-usage'), false);
 });

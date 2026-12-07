@@ -97,8 +97,24 @@ async function getSnipRequestIdentity() {
 }
 
 async function authSignup(email, password) {
-  const data = await supabaseAuth('/auth/v1/signup', { body: { email, password } });
-  if (data.access_token) await saveSession(data);
+  let data;
+  try {
+    data = await supabaseAuth('/auth/v1/signup', { body: { email, password } });
+  } catch (error) {
+    // Supabase's hosted default email service can fail before it can deliver
+    // confirmation messages. Avoid exposing an opaque 500/EOF to users and
+    // make it clear that anonymous search remains available.
+    if (Number(error?.statusCode) >= 500) {
+      const serviceError = new Error(
+        'Account creation is temporarily unavailable because the authentication service failed. You can continue using Snip without an account. Please try again later.'
+      );
+      serviceError.statusCode = Number(error.statusCode);
+      throw serviceError;
+    }
+    throw error;
+  }
+  // Account creation and login are deliberately separate steps. Do not
+  // persist the temporary signup session; the user must explicitly log in.
   return data;
 }
 
