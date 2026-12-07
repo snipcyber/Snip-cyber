@@ -153,7 +153,7 @@
 
   const pageTextCache = new WeakMap();
   const pdfIndexBuilds = new WeakMap();
-  const INDEX_DB_NAME = 'snip-pdf-index-v2';
+  const INDEX_DB_NAME = 'snip-pdf-index-v3';
   const INDEX_STORE = 'pages';
   let indexDbPromise;
 
@@ -301,7 +301,7 @@
           const gap = Number.isFinite(prevX) && Number.isFinite(curX) ? curX - (prevX + prevWidth) : 0;
           const wordBoundary = /[\p{L}\p{N}]$/u.test(previous.str) && /^[\p{L}\p{N}]/u.test(item.str);
           const gapThreshold = Math.max(0.8, Math.min(3, Math.max(prevHeight, curHeight) * 0.14));
-          if (gap > gapThreshold || (wordBoundary && gap >= -0.25)) separator = ' ';
+          if (gap > gapThreshold || (wordBoundary && !/[-\u2010\u2011]$/.test(previous.str))) separator = ' ';
         }
       }
       chunks.push(separator, item.str);
@@ -400,7 +400,13 @@
     const { text, spans } = pageWordSpans(pageText);
     const evidence = evidenceTokens(evidenceText);
     if (spans.length < 4 || evidence.length < 4) return null;
-    const pageTokens = spans.map(span => span.token.replace(/^\d+|\d+$/g, ''));
+    const pageTokens = spans.map(span => {
+      const token = span.token.toLocaleLowerCase();
+      // Preserve numeric values and financial units; strip only digits
+      // accidentally attached to ordinary words by PDF text extraction.
+      if (/^\d+(?:[.,]\d+)*(?:m|bn|k|%)?$/i.test(token)) return token;
+      return token.replace(/^\d+|\d+$/g, '');
+    });
     const pageNormalized = ` ${pageTokens.join(' ')} `;
     const maxWords = Math.min(20, evidence.length);
     for (let words = maxWords; words >= 4; words--) {
@@ -548,6 +554,10 @@
 
     if (quote && evidenceTokens(quote).length >= 4) anchors.push({ text: quote, source: 'backend-quote' });
     anchors.push({ text: evidenceText, source: 'pdf-text-overlap' });
+    if (!hasMultipleTrailingNumericCells) {
+      const fullEvidenceIndex = anchors.findIndex(anchor => anchor.source === 'pdf-text-overlap');
+      if (fullEvidenceIndex > 0) anchors.unshift(anchors.splice(fullEvidenceIndex, 1)[0]);
+    }
     let anchorSource = 'pdf-text-overlap';
     for (const anchor of anchors) {
       for (const pageNumber of pageOrder) {
