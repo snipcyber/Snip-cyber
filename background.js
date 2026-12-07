@@ -113,7 +113,8 @@ async function authSignup(email, password) {
     }
     throw error;
   }
-  if (data.access_token) await saveSession(data);
+  // Account creation and login are deliberately separate steps. Do not
+  // persist the temporary signup session; the user must explicitly log in.
   return data;
 }
 
