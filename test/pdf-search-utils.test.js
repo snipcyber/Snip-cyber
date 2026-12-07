@@ -377,7 +377,7 @@ test("extracts the requested M&S liquidity composition from the earliest matchin
     { label: "Undrawn committed syndicated bank revolving credit facility", amount: "£850.0m" },
     { label: "Undrawn uncommitted facilities", amount: "£25.0m" }
   ]);
-  assert.match(result.answer, /Total liquidity: £1,872.1m/);
+  assert.ok(result.answer.includes("Total liquidity: £1,872.1m"));
   assert.equal(result.sourceQuote, blocks[0].text);
 });
 
