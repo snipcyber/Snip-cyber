@@ -544,11 +544,18 @@
         -webkit-box-decoration-break: clone !important;
         box-decoration-break: clone !important;
       }
+      ::highlight(snip-evidence) {
+        background-color: rgba(255, 225, 0, .34);
+        color: inherit;
+        text-decoration: underline rgba(210, 160, 0, .55) 2px;
+        text-underline-offset: 2px;
+      }
     `;
     (document.head || document.documentElement).appendChild(style);
   }
 
   function clearHighlights() {
+    try { if (CSS.highlights) CSS.highlights.delete("snip-evidence"); } catch (_) {}
     document.querySelectorAll(".snip-highlight").forEach(span => {
       const parent = span.parentNode;
       if (!parent) return;
@@ -800,6 +807,22 @@
     );
 
     if (!selected.length) return false;
+    const first = selected[0], last = selected[selected.length - 1];
+    if (!first?.node?.parentNode || !last?.node?.parentNode) return false;
+
+    // One logical Range paints a continuous passage across inline elements.
+    try {
+      if (CSS.highlights && typeof Highlight === "function") {
+        const range = document.createRange();
+        range.setStart(first.node, first.offset);
+        range.setEnd(last.node, last.offset + 1);
+        if (range.collapsed) return false;
+        CSS.highlights.set("snip-evidence", new Highlight(range));
+        return true;
+      }
+    } catch (error) {
+      console.debug("Snip range highlight unavailable; using fallback", error);
+    }
 
     const segments = new Map();
 
