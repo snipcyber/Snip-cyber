@@ -891,6 +891,55 @@
       submit.disabled = false;
     }
   }
+  let pdfEvidenceItems = [];
+  let pdfEvidenceIndex = 0;
+  function updatePdfEvidenceControls() {
+    const count = pdfEvidenceItems.length;
+    $('evidence-count').hidden = count < 2;
+    $('evidence-prev').hidden = count < 2;
+    $('evidence-next').hidden = count < 2;
+    $('evidence-count').textContent = count ? (pdfEvidenceIndex + 1) + ' / ' + count : '';
+  }
+  async function sharePayload(title, text, url, button) {
+    const original = button.textContent;
+    try {
+      if (navigator.share) await navigator.share({ title, text, url });
+      else if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText([text, url].filter(Boolean).join('\n'));
+        button.textContent = 'Copied';
+        setTimeout(() => { button.textContent = original; }, 1800);
+      } else window.prompt('Copy this link:', url);
+    } catch (error) { if (error && error.name !== 'AbortError') { try { window.prompt('Copy this link:', url); } catch (_) {} } }
+  }
+  async function shareCurrentPdfEvidence() {
+    const item = pdfEvidenceItems[pdfEvidenceIndex];
+    if (!item || !pdfUrl) return;
+    const url = pdfUrl + '#page=' + item.page;
+    const text = $('question').value.trim() + '\n\nEvidence (PDF page ' + item.page + '):\n' + item.text;
+    await sharePayload('Snip evidence', text, url, $('share-evidence'));
+  }
+  async function shareSnipWithFriends() {
+    await sharePayload('Snip — Find It In Context', 'Find answers in context, jump to evidence, and verify the source with Snip.', 'https://github.com/snipcyber/Snip-cyber', $('share-snip'));
+  }
+  async function navigatePdfEvidence(direction) {
+    if (pdfEvidenceItems.length < 2) return;
+    const nextIndex = (pdfEvidenceIndex + direction + pdfEvidenceItems.length) % pdfEvidenceItems.length;
+    const item = pdfEvidenceItems[nextIndex];
+    $('status').textContent = 'Opening evidence ' + (nextIndex + 1) + ' of ' + pdfEvidenceItems.length + '…';
+    try {
+      const app = await ensurePdfViewer(item.page);
+      await buildPdfIndex(app);
+      const pageText = await getPageSearchText(app, item.page);
+      const check = verifyFinancialRowEvidence(pageText, item.text, item.quote);
+      if (!check.valid) throw new Error(check.reason || 'Evidence could not be verified on this page.');
+      const match = await findAndHighlightPassage(app, item.text, item.page, item.quote, check.applicable);
+      if (!match.found) throw new Error(match.reason || 'Could not highlight this passage.');
+      pdfEvidenceIndex = nextIndex;
+      await savePdfHighlight(app, item.text, match.matchedPage || item.page, item.quote || match.query);
+      updatePdfEvidenceControls();
+      $('status').textContent = 'Evidence ' + (nextIndex + 1) + ' of ' + pdfEvidenceItems.length + ' · page ' + (match.matchedPage || item.page) + ' highlighted.';
+    } catch (error) { $('status').textContent = 'Could not open this evidence: ' + (error && error.message || String(error)); }
+  }
   let searchInProgress = false;
   async function search() {
     const question=$('question').value.trim(); if(!question || searchInProgress) return;
@@ -1049,11 +1098,20 @@
       }
       $('usage').textContent=usageText(consumed);
       await savePdfHighlight(app, selected.text, highlight.matchedPage || page, selected.quote || highlight.query);
-      $('status').textContent = `Opened page ${highlight.matchedPage || page} and highlighted the matching passage.`;
+      pdfEvidenceItems = candidates.slice(0, 8);
+      pdfEvidenceIndex = Math.max(0, pdfEvidenceItems.findIndex(candidate => candidate === selected));
+      if (!pdfEvidenceItems.length) pdfEvidenceItems = [selected];
+      updatePdfEvidenceControls();
+      $('share-evidence').hidden = false;
+      $('status').textContent = 'Opened page ' + (highlight.matchedPage || page) + ' and highlighted evidence ' + (pdfEvidenceIndex + 1) + ' of ' + pdfEvidenceItems.length + '.';
       diag('search-finished', { selectedPage: highlight.matchedPage || page, pageCount: data.pageCount, highlightFound: true, highlightQuery: highlight.query, highlightReason: null });
     } catch(e){if(reservationId) await send({type:'SNIP_USAGE_RELEASE', reservationId}).catch(()=>{});diag('search-error', { message: e?.message || String(e) });$('status').textContent=e?.message||'Snip could not search this PDF.';}
     finally { searchInProgress = false; $('find').disabled=false; }
   }
+  $('share-evidence').onclick=shareCurrentPdfEvidence;
+  $('share-snip').onclick=shareSnipWithFriends;
+  $('evidence-prev').onclick=()=>navigatePdfEvidence(-1);
+  $('evidence-next').onclick=()=>navigatePdfEvidence(1);
   $('brief').onclick=createExecutiveBrief;
   $('find').onclick=search;$('question').addEventListener('keydown',e=>{if(e.key==='Enter')search();if(e.key==='Escape')window.close()});$('close').onclick=()=>window.close();
   $('login').onclick=()=>openAuth('login');$('signup').onclick=()=>openAuth('signup');$('auth-submit').onclick=submitAuth;$('auth-cancel').onclick=()=>{$('auth').hidden=true};$('logout').onclick=async()=>{const r=await send({type:'SNIP_AUTH_LOGOUT'});await refresh();$('status').textContent=r?.ok?'Logged out.':'Logged out locally; remote sign-out could not be confirmed.'};
