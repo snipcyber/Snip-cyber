@@ -137,14 +137,55 @@
     return waitForTextLayer(app, page);
   }
 
+  // Use one DOM Range for a clean, continuous PDF evidence highlight.
+  function applySinglePdfHighlight(app, page, phrase) {
+    const root = app.pdfViewer.getPageView(page - 1)?.textLayer?.div;
+    const doc = root?.ownerDocument, win = doc?.defaultView;
+    if (!root || !win?.CSS?.highlights || typeof win.Highlight !== 'function' || !phrase) return false;
+    const norm = value => String(value || '').normalize('NFKC')
+      .replace(/[\u00ad\u200b\ufeff]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+    const chars = [], walker = doc.createTreeWalker(root, win.NodeFilter.SHOW_TEXT);
+    let node, previousNode = null, pending = null;
+    while ((node = walker.nextNode())) {
+      const value = node.nodeValue || '';
+      if (previousNode && previousNode.parentElement !== node.parentElement && chars.length && !/\s/.test(chars[chars.length - 1].char) && !/^\s/.test(value)) chars.push({ char: ' ', node, offset: 0 });
+      for (let i = 0; i < value.length; i++) {
+        const ch = value[i];
+        if (/\s/.test(ch)) { if (chars.length && !pending) pending = { node, offset: i }; continue; }
+        if (pending) { chars.push({ char: ' ', ...pending }); pending = null; }
+        for (const part of norm(ch)) chars.push({ char: part, node, offset: i });
+      }
+      previousNode = node;
+    }
+    const haystack = chars.map(x => x.char).join(''), needle = norm(phrase);
+    const start = haystack.indexOf(needle);
+    if (start < 0 || !needle) return false;
+    const first = chars[start], last = chars[start + needle.length - 1];
+    try {
+      const range = doc.createRange();
+      range.setStart(first.node, first.offset); range.setEnd(last.node, last.offset + 1);
+      win.CSS.highlights.set('snip-pdf-evidence', new win.Highlight(range));
+      let style = doc.getElementById('snip-pdf-evidence-style');
+      if (!style) {
+        style = doc.createElement('style'); style.id = 'snip-pdf-evidence-style';
+        style.textContent = '::highlight(snip-pdf-evidence){background-color:rgba(255,225,0,.34);color:inherit;text-decoration:underline rgba(210,160,0,.55) 2px;text-underline-offset:2px}.textLayer .highlight.selected{background-color:transparent!important;color:inherit!important}';
+        (doc.head || doc.documentElement).appendChild(style);
+      }
+      return true;
+    } catch (error) { console.debug('[Snip PDF] single-range highlight unavailable', error); return false; }
+  }
+
   // True only when PDF.js has actually painted a selected highlight span on `page`.
-  async function highlightRendered(app, page, timeoutMs = 3000) {
+  async function highlightRendered(app, page, phrase = '', fallbackPhrase = '', timeoutMs = 3000) {
     const started = Date.now();
     while (Date.now() - started < timeoutMs) {
       try {
         const view = app.pdfViewer.getPageView(page - 1);
         const spans = view?.textLayer?.div?.querySelectorAll('.highlight.selected');
-        if (spans && spans.length > 0) return true;
+        if (spans && spans.length > 0) {
+          if (phrase && !applySinglePdfHighlight(app, page, phrase) && fallbackPhrase) applySinglePdfHighlight(app, page, fallbackPhrase);
+          return true;
+        }
       } catch (_) {}
       await delay(100);
     }
@@ -686,7 +727,7 @@
             if (matchedPage === targetPage) {
               app.pdfViewer.currentPageNumber = matchedPage;
               await waitForTextLayer(app, matchedPage);
-              if (!(await highlightRendered(app, matchedPage))) {
+              if (!(await highlightRendered(app, matchedPage, candidate.source.includes('label') ? query : evidenceText, query))) {
                 finish({ found: false, query, matchedPage, reason: 'PDF.js matched the phrase but no highlight was rendered on the page.' });
                 return;
               }
