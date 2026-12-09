@@ -928,7 +928,8 @@
     $('status').textContent = 'Opening evidence ' + (nextIndex + 1) + ' of ' + pdfEvidenceItems.length + '…';
     try {
       const app = await ensurePdfViewer(item.page);
-      await buildPdfIndex(app);
+      // Evidence navigation only needs the reported page; avoid indexing the
+      // entire document again when moving between already-ranked candidates.
       const pageText = await getPageSearchText(app, item.page);
       const check = verifyFinancialRowEvidence(pageText, item.text, item.quote);
       if (!check.valid) throw new Error(check.reason || 'Evidence could not be verified on this page.');
@@ -1057,10 +1058,8 @@
             diag('evidence-attempt', { page: candidate.page, found: false, reason: highlight.reason });
             continue;
           }
-          if (!pdfIndexBuilds.has(app.pdfDocument)) {
-            $('status').textContent = 'Reading PDF pages and building a local search index…';
-          }
-          await buildPdfIndex(app);
+          // Normal evidence verification is page-local. The full-document
+          // index remains reserved for the year-end financial-context reranker.
           const candidatePageText = await getPageSearchText(app, candidate.page);
           const evidenceCheck = verifyFinancialRowEvidence(candidatePageText, candidate.text, candidate.quote);
           if (!evidenceCheck.valid) {
