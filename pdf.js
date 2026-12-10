@@ -932,7 +932,14 @@
     const item = pdfEvidenceItems[pdfEvidenceIndex];
     if (!item || !pdfUrl) return;
     const url = pdfUrl + '#page=' + item.page;
-    const text = $('question').value.trim() + '\n\nEvidence (PDF page ' + item.page + '):\n' + item.text;
+    // Prefer the backend's verified answer or clean source quote. Raw PDF text
+    // extraction can interleave table columns and split decimals (for example,
+    // "997. 2"). In that case share the page locator, not a corrupted quotation.
+    const rawEvidence = item.quote || item.answer || item.text;
+    const hasBrokenDecimal = /\b\d+\.\s+\d\b/.test(rawEvidence);
+    const evidenceText = hasBrokenDecimal ? (item.answer || item.quote || '') : rawEvidence;
+    const text = $('question').value.trim() + '\n\nEvidence (PDF page ' + item.page + '):' +
+      (evidenceText ? '\n' + evidenceText : ' Open the linked page to inspect the original source.');
     await sharePayload('Snip evidence', text, url, $('share-evidence'));
   }
   async function shareSnipWithFriends() {
@@ -987,6 +994,7 @@
         item,index,
         text:String(item?.text||item?.passage||'').replace(/\s+/g,' ').trim(),
         quote:String(item?.quote||'').replace(/\s+/g,' ').trim(),
+        answer:String(data.answer||'').replace(/\s+/g,' ').trim(),
         page:Number(item?.page),
         ocr:item?.ocr === true,
         score:Number.isFinite(Number(item?.confidence))?Number(item.confidence):
