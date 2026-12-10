@@ -97,6 +97,7 @@
           <div class="snip-auth-status" aria-live="polite"></div>
         </div>
         <button class="snip-btn snip-share" type="button" hidden>Share this Snip</button>
+        <button class="snip-btn snip-share-friends" type="button">Share Snip with friends</button>
         <button class="snip-btn snip-sources" type="button" hidden>← 1 / 1 →</button>
         <div class="snip-upgrade" hidden>
           <div class="snip-upgrade-head"><div class="snip-upgrade-title">Choose your Snip plan</div><button class="snip-plan-dismiss" type="button" aria-label="Close plans">×</button></div>
@@ -118,6 +119,7 @@
     const button = root.querySelector(".snip-find");
     const close = root.querySelector(".snip-close");
     const share = root.querySelector(".snip-share");
+    const shareFriends = root.querySelector(".snip-share-friends");
     const sources = root.querySelector(".snip-sources");
     const login = root.querySelector(".snip-login");
     const signup = root.querySelector(".snip-signup");
@@ -139,6 +141,7 @@
     close.onclick = removeRoot;
     dismissPlans.onclick = () => { root.querySelector(".snip-upgrade").hidden = true; };
     share.onclick = () => shareCurrentSnip(root);
+    shareFriends.onclick = () => shareSnipWithFriends(shareFriends);
     sources.onclick = event => {
       const rect = sources.getBoundingClientRect();
       const clickX = event.clientX - rect.left;
@@ -544,11 +547,18 @@
         -webkit-box-decoration-break: clone !important;
         box-decoration-break: clone !important;
       }
+      ::highlight(snip-evidence) {
+        background-color: rgba(255, 225, 0, .34);
+        color: inherit;
+        text-decoration: underline rgba(210, 160, 0, .55) 2px;
+        text-underline-offset: 2px;
+      }
     `;
     (document.head || document.documentElement).appendChild(style);
   }
 
   function clearHighlights() {
+    try { if (CSS.highlights) CSS.highlights.delete("snip-evidence"); } catch (_) {}
     document.querySelectorAll(".snip-highlight").forEach(span => {
       const parent = span.parentNode;
       if (!parent) return;
@@ -800,6 +810,22 @@
     );
 
     if (!selected.length) return false;
+    const first = selected[0], last = selected[selected.length - 1];
+    if (!first?.node?.parentNode || !last?.node?.parentNode) return false;
+
+    // One logical Range paints a continuous passage across inline elements.
+    try {
+      if (CSS.highlights && typeof Highlight === "function") {
+        const range = document.createRange();
+        range.setStart(first.node, first.offset);
+        range.setEnd(last.node, last.offset + 1);
+        if (range.collapsed) return false;
+        CSS.highlights.set("snip-evidence", new Highlight(range));
+        return true;
+      }
+    } catch (error) {
+      console.debug("Snip range highlight unavailable; using fallback", error);
+    }
 
     const segments = new Map();
 
@@ -930,6 +956,19 @@
     if (button) button.textContent = `← ${currentIndex + 1} / ${evidence.length} →`;
   }
 
+  async function shareSnipWithFriends(button) {
+    const url = 'https://github.com/snipcyber/Snip-cyber';
+    const title = 'Snip — Find It In Context';
+    const text = 'Find answers in context, jump to evidence, and verify the source with Snip.';
+    try {
+      if (navigator.share) await navigator.share({ title, text, url });
+      else if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text + '\n' + url);
+        const original = button.textContent; button.textContent = 'Copied';
+        setTimeout(() => { button.textContent = original; }, 1800);
+      } else window.prompt('Copy the Snip link:', url);
+    } catch (error) { if (error && error.name !== 'AbortError') window.prompt('Copy the Snip link:', url); }
+  }
   async function shareCurrentSnip(root) {
     const evidence = root.__snipEvidence || [];
     const shareUrl = buildShareUrl(evidence);

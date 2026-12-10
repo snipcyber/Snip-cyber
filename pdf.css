@@ -37,3 +37,5 @@ button:disabled{opacity:.55;cursor:wait}
 [hidden]{display:none!important}
 @media(max-width:560px){.snip-card{padding:8px}.snip-row{gap:5px}.snip-row input{padding:8px;font-size:12px}.plans{flex-wrap:wrap}.plans button{flex:1 1 100%}#auth{grid-template-columns:minmax(0,1fr)}.auth-actions,#auth-status{grid-column:1}}
 
+
+#share-evidence,#share-snip,#evidence-prev,#evidence-next{background:#f2f8fa;color:#24343b;border-color:#dce8ec}#evidence-count{align-self:center;color:#617782;font-size:12px;white-space:nowrap}
