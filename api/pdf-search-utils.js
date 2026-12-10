@@ -199,7 +199,10 @@ export function extractPageColumnLines(items, headingPattern = /\bliquidity\b/i)
     flush();
   }
 
-  const heading = fragments.find(fragment => normalized(fragment.text) === "liquidity" && headingPattern.test(fragment.text));
+  // PDF extractors can keep the heading and the opening disclosure words in one item.
+  // Require the financial amount too, so a neighbouring prose column mentioning
+  // liquidity cannot become the anchor.
+  const heading = fragments.find(fragment => headingPattern.test(fragment.text) && /[£€$]/.test(fragment.text));
   if (!heading) return [];
   return fragments
     .filter(fragment => Math.abs(fragment.x - heading.x) <= 75)
@@ -713,7 +716,7 @@ export function selectLiquidityEvidence(question, blocks) {
   const q = normalized(question);
   if (
     !/\bliquidity\b/i.test(q) ||
-    !/\b(?:what made up|compris|components?|break ?down|composition|consist of|include)\b/i.test(q)
+    !/\b(?:what made up|what resources|resources did|compris|components?|break ?down|composition|consist of|include)\b/i.test(q)
   ) return null;
 
   const requestedDate = String(question || "").match(
@@ -728,7 +731,7 @@ export function selectLiquidityEvidence(question, blocks) {
   // A decimal in a comparative amount must not stop the search before the
   // committed facility later in the same disclosure.
   const committedPattern = new RegExp(
-    "\\bundrawn\\s+committed\\b[\\s\\S]{0,500}?\\b(?:revolving\\s+credit\\s+)?facility\\s+(?:of|amounting to)\\s+" + money,
+    "\\bundrawn\\s+committed\\b[\\s\\S]{0,500}?\\b(?:revolving\\s+credit\\s+)?facility(?:\\s*\\([^)]{0,40}\\))?\\s+(?:of|amounting to)\\s+" + money,
     "i"
   );
   const uncommittedPattern = new RegExp("\\bundrawn\\s+uncommitted\\s+facilities?\\s+(?:of|amounting to)\\s+" + money, "i");

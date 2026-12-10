@@ -317,6 +317,31 @@ test("does not shortcut explanatory Group net debt questions to a financial row"
 });
 
 
+test("extracts M&S liquidity column when the heading is embedded in the opening text line", () => {
+  const items = [];
+  const add = (str, x, y, width = 250) => items.push({ str, width, transform: [1, 0, 0, 1, x, y] });
+  add("Other report text", 428, 274, 300);
+  add("to meet its needs in the short and medium-term. At 28 March 2026, the Group had", 53.8583, 176.4977, 346.3648);
+  add("liquidity of £1,872.2m (last year: £1,739.5m), comprising cash and cash equivalents of", 53.8583, 166.4977, 355.8168);
+  add("£997.2m, an undrawn committed syndicated bank revolving credit facility (RCF) of", 53.8583, 156.4977, 352.7653);
+  add("£850.0m (set to mature in December 2030), and undrawn uncommitted facilities", 53.8583, 146.4977, 338.7896);
+  add("amounting to £25.0m.", 53.8583, 136.4977, 150);
+  add("have sufficient liquidity and headroom on its existing facilities", 428.0315, 274.2863, 350.4643);
+  const lines = extractPageColumnLines(items);
+  const text = lines.join(" ");
+  assert.match(text, /At 28 March 2026, the Group had liquidity of £1,872.2m/);
+  assert.match(text, /undrawn committed syndicated bank revolving credit facility/);
+  assert.doesNotMatch(text, /have sufficient liquidity and headroom/);
+  const result = selectLiquidityEvidence("What liquidity resources did Marks and Spencer have at 28 March 2026?", [
+    { id: "p120-1", index: 10, page: 120, section: "PDF page 120", text }
+  ]);
+  assert.ok(result);
+  assert.equal(result.components[0].amount, "£997.2m");
+  assert.equal(result.components[1].amount, "£850.0m");
+  assert.equal(result.components[2].amount, "£25.0m");
+  assert.doesNotMatch(result.sourceQuote, /have sufficient liquidity and headroom/);
+});
+
 test("extracts liquidity disclosure from its own PDF column without interleaved table rows", () => {
   const items = [];
   const add = (str, x, y, width = str.length * 5) =>

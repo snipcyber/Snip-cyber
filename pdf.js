@@ -251,6 +251,22 @@
   const HIGHLIGHT_PREFIX = 'snip_pdf_highlight_';
   const HIGHLIGHT_TTL = 24 * 60 * 60 * 1000;
 
+  function highlightOcrPage(app, page) {
+    const pageDiv = app?.pdfViewer?.getPageView(page - 1)?.div;
+    if (!pageDiv) return false;
+    pageDiv.style.position = 'relative';
+    let marker = pageDiv.querySelector('.snip-ocr-page-highlight');
+    if (!marker) {
+      marker = document.createElement('div');
+      marker.className = 'snip-ocr-page-highlight';
+      marker.setAttribute('aria-label', 'OCR evidence found on this scanned PDF page');
+      marker.style.cssText = 'position:absolute;inset:0;z-index:8;pointer-events:none;box-sizing:border-box;border:4px solid rgba(220,165,0,.9);background:rgba(255,225,0,.10);outline:2px solid rgba(255,255,255,.85);outline-offset:-7px;';
+      pageDiv.appendChild(marker);
+    }
+    app.pdfViewer.currentPageNumber = page;
+    return true;
+  }
+
   function highlightStorageKey(identity) {
     let hash = 2166136261;
     for (let i = 0; i < identity.length; i++) {
@@ -260,7 +276,7 @@
     return HIGHLIGHT_PREFIX + (hash >>> 0).toString(16);
   }
 
-  async function savePdfHighlight(app, evidence, page, quote) {
+  async function savePdfHighlight(app, evidence, page, quote, ocrPage = false) {
     try {
       const identity = pdfIdentity(app);
       const key = highlightStorageKey(identity);
@@ -269,6 +285,7 @@
           identity,
           text: String(evidence || '').slice(0, 3000),
           quote: String(quote || '').slice(0, 1000),
+          ocrPage: ocrPage === true,
           page,
           savedAt: Date.now(),
           expiresAt: Date.now() + HIGHLIGHT_TTL
@@ -298,9 +315,9 @@
         return;
       }
 
-      const restored = await findAndHighlightPassage(
-        app, record.text, record.page, record.quote
-      );
+      const restored = record.ocrPage
+        ? { found: highlightOcrPage(app, record.page), matchedPage: record.page }
+        : await findAndHighlightPassage(app, record.text, record.page, record.quote);
 
       if (restored.found) {
         diag('highlight-restored', { page: restored.matchedPage || record.page });
@@ -930,13 +947,18 @@
       const app = await ensurePdfViewer(item.page);
       // Evidence navigation only needs the reported page; avoid indexing the
       // entire document again when moving between already-ranked candidates.
-      const pageText = await getPageSearchText(app, item.page);
-      const check = verifyFinancialRowEvidence(pageText, item.text, item.quote);
-      if (!check.valid) throw new Error(check.reason || 'Evidence could not be verified on this page.');
-      const match = await findAndHighlightPassage(app, item.text, item.page, item.quote, check.applicable);
+      let match;
+      if (item.ocr === true) {
+        match = { found: highlightOcrPage(app, item.page), matchedPage: item.page, query: item.quote || item.text, ocr: true };
+      } else {
+        const pageText = await getPageSearchText(app, item.page);
+        const check = verifyFinancialRowEvidence(pageText, item.text, item.quote);
+        if (!check.valid) throw new Error(check.reason || 'Evidence could not be verified on this page.');
+        match = await findAndHighlightPassage(app, item.text, item.page, item.quote, check.applicable);
+      }
       if (!match.found) throw new Error(match.reason || 'Could not highlight this passage.');
       pdfEvidenceIndex = nextIndex;
-      await savePdfHighlight(app, item.text, match.matchedPage || item.page, item.quote || match.query);
+      await savePdfHighlight(app, item.text, match.matchedPage || item.page, item.quote || match.query, item.ocr === true);
       updatePdfEvidenceControls();
       $('status').textContent = 'Evidence ' + (nextIndex + 1) + ' of ' + pdfEvidenceItems.length + ' · page ' + (match.matchedPage || item.page) + ' highlighted.';
     } catch (error) { $('status').textContent = 'Could not open this evidence: ' + (error && error.message || String(error)); }
@@ -1060,14 +1082,18 @@
           }
           // Normal evidence verification is page-local. The full-document
           // index remains reserved for the year-end financial-context reranker.
-          const candidatePageText = await getPageSearchText(app, candidate.page);
-          const evidenceCheck = verifyFinancialRowEvidence(candidatePageText, candidate.text, candidate.quote);
-          if (!evidenceCheck.valid) {
-            highlight = { found: false, reason: evidenceCheck.reason || 'The evidence could not be verified against the candidate page.', stage: 'evidence-verification-failed' };
-            diag('evidence-verification-failed', { page: candidate.page, reason: evidenceCheck.reason, missing: evidenceCheck.missing || [] });
-            continue;
+          if (candidate.ocr === true) {
+            highlight = { found: highlightOcrPage(app, candidate.page), query: candidate.quote || candidate.text, matchedPage: candidate.page, ocr: true };
+          } else {
+            const candidatePageText = await getPageSearchText(app, candidate.page);
+            const evidenceCheck = verifyFinancialRowEvidence(candidatePageText, candidate.text, candidate.quote);
+            if (!evidenceCheck.valid) {
+              highlight = { found: false, reason: evidenceCheck.reason || 'The evidence could not be verified against the candidate page.', stage: 'evidence-verification-failed' };
+              diag('evidence-verification-failed', { page: candidate.page, reason: evidenceCheck.reason, missing: evidenceCheck.missing || [] });
+              continue;
+            }
+            highlight = await findAndHighlightPassage(app, candidate.text, candidate.page, candidate.quote, evidenceCheck.applicable);
           }
-          highlight = await findAndHighlightPassage(app, candidate.text, candidate.page, candidate.quote, evidenceCheck.applicable);
         } catch (attemptError) {
           highlight = { found: false, query: highlight?.query || '', reason: attemptError?.message || String(attemptError), stage: 'viewer-or-search-exception' };
         }
@@ -1096,13 +1122,13 @@
         return;
       }
       $('usage').textContent=usageText(consumed);
-      await savePdfHighlight(app, selected.text, highlight.matchedPage || page, selected.quote || highlight.query);
+      await savePdfHighlight(app, selected.text, highlight.matchedPage || page, selected.quote || highlight.query, selected.ocr === true);
       pdfEvidenceItems = candidates.slice(0, 8);
       pdfEvidenceIndex = Math.max(0, pdfEvidenceItems.findIndex(candidate => candidate === selected));
       if (!pdfEvidenceItems.length) pdfEvidenceItems = [selected];
       updatePdfEvidenceControls();
       $('share-evidence').hidden = false;
-      $('status').textContent = 'Opened page ' + (highlight.matchedPage || page) + ' and highlighted evidence ' + (pdfEvidenceIndex + 1) + ' of ' + pdfEvidenceItems.length + '.';
+      $('status').textContent = selected.ocr === true ? 'Opened scanned page ' + page + ' and marked the page containing OCR evidence.' : 'Opened page ' + (highlight.matchedPage || page) + ' and highlighted evidence ' + (pdfEvidenceIndex + 1) + ' of ' + pdfEvidenceItems.length + '.';
       diag('search-finished', { selectedPage: highlight.matchedPage || page, pageCount: data.pageCount, highlightFound: true, highlightQuery: highlight.query, highlightReason: null });
     } catch(e){if(reservationId) await send({type:'SNIP_USAGE_RELEASE', reservationId}).catch(()=>{});diag('search-error', { message: e?.message || String(e) });$('status').textContent=e?.message||'Snip could not search this PDF.';}
     finally { searchInProgress = false; $('find').disabled=false; }

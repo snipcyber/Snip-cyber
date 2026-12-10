@@ -366,7 +366,8 @@ export default async function handler(req, res, { fetchImpl = undiciFetch } = {}
                 index: index++,
                 text: item.text,
                 section: `PDF page ${page}`,
-                page
+                page,
+                ocr: true
               };
               blocks.push(ocrBlock);
               liquiditySearchBlocks.push(ocrBlock);
@@ -418,7 +419,7 @@ export default async function handler(req, res, { fetchImpl = undiciFetch } = {}
     // fail closed rather than risk returning components from another period.
     const isLiquidityCompositionQuestion =
       /\bliquidity\b/i.test(question) &&
-      /\b(?:what made up|compris|component|break ?down|composition|consist of|include)\b/i.test(question);
+      /\b(?:what made up|what resources|resources did|compris|component|break ?down|composition|consist of|include)\b/i.test(question);
     if (isLiquidityCompositionQuestion) {
       return res.status(200).json({ answer: null, evidence: [], pageCount });
     }
@@ -485,7 +486,8 @@ export default async function handler(req, res, { fetchImpl = undiciFetch } = {}
         ...item, 
         block_id: block.id, 
         block_index: block.index, 
-        page: block.page, 
+        page: block.page,
+        ocr: block.ocr === true,
         text: String(item.text || item.passage || block.text || "").trim() 
       };
     }).filter(item => item?.text && Number.isInteger(item.page) && item.page >= 1);
