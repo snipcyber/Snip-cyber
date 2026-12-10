@@ -988,6 +988,7 @@
         text:String(item?.text||item?.passage||'').replace(/\s+/g,' ').trim(),
         quote:String(item?.quote||'').replace(/\s+/g,' ').trim(),
         page:Number(item?.page),
+        ocr:item?.ocr === true,
         score:Number.isFinite(Number(item?.confidence))?Number(item.confidence):
               Number.isFinite(Number(item?.score))?Number(item.score):null
       })).filter(x=>{
