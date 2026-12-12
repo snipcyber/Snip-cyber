@@ -998,7 +998,8 @@ ${candidateText}
         "Authorization": `Bearer ${OPENAI_API_KEY}`
       },
       body: JSON.stringify({
-      model: "gpt-5-mini",
+      model: "gpt-6.1-terra",
+      reasoning: { effort: "low" },
       input: [
         {
           role: "system",
