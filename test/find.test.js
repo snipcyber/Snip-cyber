@@ -311,3 +311,44 @@ test("hybrid search separates lowercase sentence starts in PDF and web evidence"
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("evidence verification uses the active GPT-6.1 Terra model with low reasoning effort", async () => {
+  const originalFetch = globalThis.fetch;
+  let modelRequest = null;
+  const passage = "The blue research aircraft completed 47 test flights during the 2025 evaluation programme.";
+  globalThis.fetch = async (url, options) => {
+    const supabase = mockSupabase(url, options);
+    if (supabase) return supabase;
+    const embeddings = mockEmbeddings(url, options);
+    if (embeddings) return embeddings;
+    if (String(url).includes("api.openai.com/v1/responses")) {
+      modelRequest = JSON.parse(options.body);
+      return new Response(JSON.stringify({
+        output_text: JSON.stringify({ evidence: [{ block_index: 0, passage }] })
+      }), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    throw new Error(`Unexpected fetch URL: ${url}`);
+  };
+
+  try {
+    const response = createResponse();
+    await findHandler({
+      method: "POST",
+      body: {
+        reservation_id: TEST_RESERVATION,
+        question: "How many test flights did the aircraft complete?",
+        blocks: [{ index: 0, id: "flight-report", text: passage, section: "Research aircraft test report" }]
+      },
+      headers: { authorization: "Bearer test-token" }
+    }, response);
+
+    assert.equal(modelRequest?.model, "gpt-6.1-terra");
+    assert.deepEqual(modelRequest?.reasoning, { effort: "low" });
+    assert.equal(response.statusCode, 200);
+    assert.ok(response.body.evidence.length > 0);
+    assert.match(response.body.evidence[0].passage, /47 test flights/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
