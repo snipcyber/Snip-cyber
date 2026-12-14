@@ -4,7 +4,7 @@ import test, { afterEach } from "node:test";
 
 process.env.SUPABASE_URL ||= "https://test.supabase.co";
 process.env.SUPABASE_ANON_KEY ||= "test-anon";
-process.env.SUPABASE_SERVICE_ROLE_KEY ||= "test-service-role";
+process.env.QUOTA_ENTITLEMENT_SECRET ||= "test-quota-secret";
 
 const { default: usageHandler } = await import("../api/usage.js");
 const originalFetch = global.fetch;
@@ -47,21 +47,21 @@ test("anonymous usage status hashes the installation key before calling Supabase
   };
 
   const res = await invoke({ action: "status" }, {
-    "x-snip-extensionpay-key": key
-  });
+    "x-snip-extensionpay-key": key  });
 
   assert.equal(res.statusCode, 200);
   assert.equal(res.body.plan, "anonymous");
   assert.equal(res.body.authenticated, false);
   assert.equal(calls.length, 1);
-  assert.match(calls[0].url, /rpc\/snip_anon_get_usage$/);
+  assert.match(calls[0].url, /rpc\/snip_api_anon_get_usage$/);
   assert.deepEqual(JSON.parse(calls[0].options.body), {
     p_install_hash: createHash("sha256").update(key).digest("hex")
-  });  assert.equal(calls[0].options.headers.apikey, "test-service-role");
-  assert.equal(calls[0].options.headers.Authorization, "Bearer test-service-role");
+  });
+  assert.equal(calls[0].options.headers.apikey, "test-anon");
+  assert.equal("Authorization" in calls[0].options.headers, false);
 });
 
-test("anonymous usage reserve uses the server-only database RPC", async () => {
+test("anonymous usage reserve uses the hashed install-scoped RPC", async () => {
   const calls = [];
   global.fetch = async (url, options = {}) => {
     calls.push({ url: String(url), options });
@@ -70,9 +70,9 @@ test("anonymous usage reserve uses the server-only database RPC", async () => {
   const res = await invoke({ action: "reserve" }, { "x-snip-extensionpay-key": "snip-installation-test" });
   assert.equal(res.statusCode, 200);
   assert.equal(res.body.plan, "anonymous");
-  assert.ok(calls[0].url.includes("snip_anon_reserve_usage"));
-  assert.equal(calls[0].options.headers.apikey, "test-service-role");
-  assert.equal(calls[0].options.headers.Authorization, "Bearer test-service-role");
+  assert.ok(calls[0].url.includes("snip_api_anon_reserve_usage"));
+  assert.equal(calls[0].options.headers.apikey, "test-anon");
+  assert.equal("Authorization" in calls[0].options.headers, false);
 });
 test("authenticated Pro reservation verifies the session and ExtensionPay plan", async () => {
   const calls = [];
@@ -96,11 +96,14 @@ test("authenticated Pro reservation verifies the session and ExtensionPay plan",
   assert.equal(res.body.authenticated, true);
   assert.equal(calls.length, 3);
   assert.match(calls[0].url, /\/auth\/v1\/user$/);
-  assert.match(calls[1].url, /extensionpay\.com\/extension\/snip\/api\/v2\/user/);
-  assert.match(calls[2].url, /rpc\/snip_reserve_usage$/);
-  assert.deepEqual(JSON.parse(calls[2].options.body), { p_user_id: "user-123", p_plan: "pro" });
-  assert.equal(calls[2].options.headers.apikey, "test-service-role");
-  assert.equal(calls[2].options.headers.Authorization, "Bearer test-service-role");
+  assert.match(calls[1].url, /extensionpay\.com\/extension\/snip\/api\/v2\/user/);  assert.match(calls[2].url, /rpc\/snip_api_reserve_usage_verified$/);
+  const signedArgs = JSON.parse(calls[2].options.body);
+  assert.equal(signedArgs.p_user_id, "user-123");
+  assert.equal(signedArgs.p_plan, "pro");
+  assert.ok(Number.isInteger(signedArgs.p_issued_at));
+  assert.match(signedArgs.p_signature, /^[0-9a-f]{64}$/);
+  assert.equal(calls[2].options.headers.apikey, "test-anon");
+  assert.equal(calls[2].options.headers.Authorization, "Bearer valid-session");
 });
 
 test("authenticated Unlimited reservation maps the $15 plan to unlimited", async () => {
@@ -116,7 +119,8 @@ test("authenticated Unlimited reservation maps the $15 plan to unlimited", async
   };
 
   const res = await invoke({ action: "reserve" }, {
-    authorization: "Bearer valid-session",    "x-snip-extensionpay-key": "extensionpay-key"
+    authorization: "Bearer valid-session",
+    "x-snip-extensionpay-key": "extensionpay-key"
   });
 
   assert.equal(res.statusCode, 200);
@@ -140,13 +144,11 @@ test("authenticated commit does not re-check the subscription and scopes the RPC
 
   assert.equal(res.statusCode, 200);
   assert.equal(calls.length, 2);
-  assert.match(calls[1].url, /rpc\/snip_commit_usage$/);
-  assert.deepEqual(JSON.parse(calls[1].options.body), {
-    p_user_id: "user-789",
-    p_reservation_id: "11111111-1111-4111-8111-111111111111"
+  assert.match(calls[1].url, /rpc\/snip_api_commit_usage$/);
+  assert.deepEqual(JSON.parse(calls[1].options.body), {    p_reservation_id: "11111111-1111-4111-8111-111111111111"
   });
-  assert.equal(calls[1].options.headers.apikey, "test-service-role");
-  assert.equal(calls[1].options.headers.Authorization, "Bearer test-service-role");
+  assert.equal(calls[1].options.headers.apikey, "test-anon");
+  assert.equal(calls[1].options.headers.Authorization, "Bearer valid-session");
 });
 
 test("unknown paid ExtensionPay plans fail closed without creating a reservation", async () => {
@@ -175,7 +177,8 @@ test("yearly and one-time plans fail closed even when their nickname and price m
       const address = String(url);
       calls.push(address);
       if (address.endsWith("/auth/v1/user")) return jsonResponse({ id: "user-nonmonthly" });
-      return jsonResponse({        paid: true,
+      return jsonResponse({
+        paid: true,
         plan: { nickname: "Pro", unitAmountCents: 500, currency: "usd", interval, intervalCount: interval === "once" ? null : 1 }
       });
     };
@@ -191,8 +194,7 @@ test("yearly and one-time plans fail closed even when their nickname and price m
   }
 });
 
-test("anonymous usage requires an installation identity and rejects unknown actions", async () => {
-  global.fetch = async () => {
+test("anonymous usage requires an installation identity and rejects unknown actions", async () => {  global.fetch = async () => {
     throw new Error("fetch must not run");
   };
 
@@ -241,7 +243,11 @@ test("ExtensionPay subscription lifecycle follows its documented paid flag", asy
     assert.equal(res.statusCode, scenario.expectedStatus, scenario.label);
     assert.equal(res.body.plan, scenario.expectedPlan, scenario.label);
     assert.equal(calls.length, 3, scenario.label);
-    assert.match(calls[2].url, /rpc\/snip_reserve_usage$/, scenario.label);
-    assert.deepEqual(JSON.parse(calls[2].options.body), { p_user_id: "user-lifecycle", p_plan: scenario.expectedPlan }, scenario.label);
+    assert.match(calls[2].url, /rpc\/snip_api_reserve_usage_verified$/, scenario.label);
+    const signedArgs = JSON.parse(calls[2].options.body);
+    assert.equal(signedArgs.p_user_id, "user-lifecycle", scenario.label);
+    assert.equal(signedArgs.p_plan, scenario.expectedPlan, scenario.label);
+    assert.ok(Number.isInteger(signedArgs.p_issued_at), scenario.label);
+    assert.match(signedArgs.p_signature, /^[0-9a-f]{64}$/, scenario.label);
   }
 });
