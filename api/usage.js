@@ -1,19 +1,20 @@
-import { createHash } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 
 const SUPABASE_URL = (process.env.SUPABASE_URL || "").trim();
 const ANON = (process.env.SUPABASE_ANON_KEY || "").trim();
-const SERVICE_ROLE = (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
+const QUOTA_SECRET = (process.env.QUOTA_ENTITLEMENT_SECRET || "").trim();
 
 
-function rpcHeaders() {
-  if (!SERVICE_ROLE) throw new Error("Usage service credentials unavailable.");
-  return { apikey: SERVICE_ROLE, Authorization: "Bearer " + SERVICE_ROLE, "Content-Type": "application/json" };
+function rpcHeaders(token = "") {
+  const headers = { apikey: ANON, "Content-Type": "application/json" };
+  if (token) headers.Authorization = "Bearer " + token;
+  return headers;
 }
 
-async function rpc(name, body) {
+async function rpc(name, body, token = "") {
   const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
     method: "POST",
-    headers: rpcHeaders(),
+    headers: rpcHeaders(token),
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(12000)
   });
@@ -61,8 +62,9 @@ export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Snip-ExtensionPay-Key");
   res.setHeader("Cache-Control", "no-store");
   if (req.method === "OPTIONS") return res.status(204).end();
-  if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });  try {
-    if (!SUPABASE_URL || !ANON || !SERVICE_ROLE) throw new Error("Missing Supabase configuration.");
+  if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+  try {
+    if (!SUPABASE_URL || !ANON) throw new Error("Missing Supabase configuration.");
 
     const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
     const key = String(req.headers["x-snip-extensionpay-key"] || "");
@@ -81,15 +83,22 @@ export default async function handler(req, res) {
       const userId = await verifyUser(token);
       if (action === "status" || action === "reserve") {
         // ExtensionPay is verified server-to-server. Only this server-role
-        // request may pass the resulting plan into the database quota engine.
+        // signed request may pass the resulting plan into the database quota engine.
         const plan = await verifyPlan(key);
-        const fn = action === "status" ? "snip_get_usage" : "snip_reserve_usage";
-        const result = await rpc(fn, { p_user_id: userId, p_plan: plan });
+        if (!QUOTA_SECRET) throw new Error("Quota entitlement signing is unavailable.");
+        const issuedAt = Math.floor(Date.now() / 1000);
+        const signature = createHmac("sha256", QUOTA_SECRET)
+          .update(userId + ":" + plan + ":" + issuedAt)
+          .digest("hex");
+        const fn = action === "status" ? "snip_api_get_usage_verified" : "snip_api_reserve_usage_verified";
+        const result = await rpc(fn, {
+          p_user_id: userId, p_plan: plan, p_issued_at: issuedAt, p_signature: signature
+        }, token);
         return res.status(200).json({ ...result, plan, authenticated: true });
       }
 
-      const fn = action === "commit" ? "snip_commit_usage" : "snip_release_usage";
-      const result = await rpc(fn, { p_user_id: userId, p_reservation_id: id });
+      const fn = action === "commit" ? "snip_api_commit_usage" : "snip_api_release_usage";
+      const result = await rpc(fn, { p_reservation_id: id }, token);
       return res.status(200).json(result);
     }
 
@@ -100,12 +109,12 @@ export default async function handler(req, res) {
     const args = { p_install_hash: hash };
 
     if (action === "status" || action === "reserve") {
-      const fn = action === "status" ? "snip_anon_get_usage" : "snip_anon_reserve_usage";
+      const fn = action === "status" ? "snip_api_anon_get_usage" : "snip_api_anon_reserve_usage";
       const result = await rpc(fn, args);
       return res.status(200).json({ ...result, plan: "anonymous", authenticated: false });
     }
 
-    const fn = action === "commit" ? "snip_anon_commit_usage" : "snip_anon_release_usage";
+    const fn = action === "commit" ? "snip_api_anon_commit_usage" : "snip_api_anon_release_usage";
     const result = await rpc(fn, { p_install_hash: hash, p_reservation_id: id });
     return res.status(200).json(result);
   } catch (error) {
