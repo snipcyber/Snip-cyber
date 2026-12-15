@@ -42,6 +42,10 @@
         .snip-close { background:#f2f8fa; color:#24343b; border-color:#dce8ec; padding-inline:13px; }
         .snip-share,.snip-sources { margin-top:5px; background:#f2f8fa; color:#24343b; border-color:#dce8ec; }
         .snip-status { margin:5px 2px 0; font-size:12px; color:#555; min-height:16px; }
+        .snip-answer-panel { margin:6px 2px; padding:8px 10px; border:1px solid #dce6eb; border-radius:10px; background:#f7fbfc; color:#17212b; }
+        .snip-answer-label { margin-bottom:4px; font-size:10px; font-weight:800; letter-spacing:.09em; color:#617782; }
+        .snip-answer-text { max-height:90px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.45; }
+
         .snip-usage { margin:4px 2px 0; font-size:12px; color:#617782; }
         .snip-auth-row { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin:8px 2px 0; font-size:12px; }
         .snip-link-btn { border:0; background:transparent; padding:2px 0; color:#666; font:inherit; font-size:12px; cursor:pointer; }
@@ -78,6 +82,10 @@
             placeholder="Ask a question about this page..." />
           <button class="snip-btn snip-find">Find</button>
           <button class="snip-btn snip-close" aria-label="Close">×</button>
+        </div>
+        <div class="snip-answer-panel" hidden aria-live="polite">
+          <div class="snip-answer-label">ANSWER</div>
+          <div class="snip-answer-text"></div>
         </div>
         <div class="snip-usage" aria-live="polite">Checking account…</div>
         <div class="snip-auth-row">
@@ -1029,6 +1037,10 @@
 
     status.textContent = "Snip is searching the page context…";
     button.disabled = true;
+    const answerPanel = root.querySelector(".snip-answer-panel");
+    const answerText = root.querySelector(".snip-answer-text");
+    if (answerText) answerText.textContent = "";
+    if (answerPanel) answerPanel.hidden = true;
     clearHighlights();
 
     let pageBlocks = extractPageBlocks();
@@ -1235,6 +1247,7 @@
 
       let highlightedCount = 0;
       let firstElement = null;
+      let firstHighlightedEvidence = null;
 
       const preparedEvidence = evidenceList
         .map(item => ({
@@ -1290,8 +1303,17 @@
 
           if (!firstElement) {
             firstElement = matchedBlock.element;
+            firstHighlightedEvidence = item;
           }
         }
+      }
+
+      // The verification loop checks every candidate, but each call to
+      // anchorEvidence replaces the active CSS Highlight. Restore the first
+      // ranked verified passage so the initial highlight matches the answer.
+      if (firstElement && firstHighlightedEvidence?.text) {
+        clearHighlights();
+        anchorEvidence(firstElement, firstHighlightedEvidence.text);
       }
 
       if (highlightedCount > 0 && firstElement) {
@@ -1321,6 +1343,10 @@
 
         const usage = root.querySelector(".snip-usage");
         if (usage) usage.textContent = formatUsage(consumed);
+        if (firstHighlightedEvidence?.text && answerText && answerPanel) {
+          answerText.textContent = firstHighlightedEvidence.text;
+          answerPanel.hidden = false;
+        }
         if (consumed.remaining === 0 && consumed.plan === "anonymous") {
           status.textContent = "Your 10 free searches are complete. Sign up or log in to continue.";
         } else if (consumed.remaining === 0 && consumed.plan !== "unlimited") {
