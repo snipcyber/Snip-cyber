@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { splitIntoPassages } from "../api/passage-segmentation.js";
+import { splitIntoPassages } from "../lib/passage-segmentation.js";
 
 test("splits English sentences when the next sentence starts lowercase", () => {
   assert.deepEqual(
