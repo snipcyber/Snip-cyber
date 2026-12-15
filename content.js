@@ -1308,6 +1308,14 @@
         }
       }
 
+      // The verification loop checks every candidate, but each call to
+      // anchorEvidence replaces the active CSS Highlight. Restore the first
+      // ranked verified passage so the initial highlight matches the answer.
+      if (firstElement && firstHighlightedEvidence?.text) {
+        clearHighlights();
+        anchorEvidence(firstElement, firstHighlightedEvidence.text);
+      }
+
       if (highlightedCount > 0 && firstElement) {
         root.__snipEvidence = uniqueEvidence;
         root.__snipSourceIndex = 0;
