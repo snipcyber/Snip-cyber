@@ -9,6 +9,7 @@ import {
   extractFinancialRows,
   extractFinancialRowsFromItems,
   extractPageLines,
+  extractDocumentTitleFromItems,
   extractPageColumnLines,
   isCashPositionLookup,
   selectLiquidityEvidence,
@@ -384,6 +385,26 @@ export default async function handler(req, res, { fetchImpl = undiciFetch } = {}
         ? "This PDF has no readable text. The configured OCR service could not extract any text."
         : "This PDF has no readable text. To enable scanned-PDF OCR, configure SNIP_OCR_SPACE_API_KEY. Scanned documents are sent to OCR.space only when this setting is enabled.";
       return res.status(422).json({ error: message });
+    }
+
+    // Direct title questions are answered from the first-page title geometry.
+    // PDF parsers can merge a multi-line title with author metadata, making
+    // the generative sentence verifier reject an otherwise visible title.
+    if (/\btitle\b/i.test(question) && /\b(?:paper|article|document|report|study)\b/i.test(question)) {
+      const title = extractDocumentTitleFromItems(pageLayouts.get(1));
+      const firstPageBlock = blocks.find(block => block.page === 1);
+      if (title && firstPageBlock) {
+        const evidence = {
+          block_index: firstPageBlock.index,
+          block_id: firstPageBlock.id,
+          passage: title,
+          text: title,
+          quote: title,
+          section: "Document title",
+          page: 1
+        };
+        return res.status(200).json({ answer: title, sourceQuote: title, evidence: [evidence], pageCount });
+      }
     }
 
     const liquidity = selectLiquidityEvidence(

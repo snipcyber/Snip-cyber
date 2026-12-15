@@ -165,6 +165,35 @@ return fallback.length ? [...positioned, ...fallback] : positioned;
 // Reconstruct one PDF text column in reading order. On multi-column pages,
 // sorting every text row by vertical position interleaves unrelated columns;
 // that can split a sentence such as "an undrawn committed facility" apart.
+// Extract the prominent title from first-page PDF text geometry.
+export function extractDocumentTitleFromItems(items) {
+  const rows = [];
+  for (const item of Array.isArray(items) ? items : []) {
+    const text = cleanLine(item?.str);
+    const x = Number(item?.transform?.[4]);
+    const y = Number(item?.transform?.[5]);
+    const fontSize = Math.abs(Number(item?.transform?.[0]) || 0);
+    if (!text || !Number.isFinite(x) || !Number.isFinite(y) || fontSize < 1) continue;
+    let row = rows.find(candidate => Math.abs(candidate.y - y) < 1.5);
+    if (!row) { row = { y, items: [], maxFont: 0 }; rows.push(row); }
+    row.items.push({ x, text });
+    row.maxFont = Math.max(row.maxFont, fontSize);
+  }
+  if (!rows.length) return '';
+  rows.sort((a, b) => b.y - a.y);
+  const largestFont = Math.max(...rows.map(row => row.maxFont));
+  const titleRows = rows.filter(row => row.maxFont >= largestFont * 0.82 && /[A-Za-z]{3}/.test(row.items.map(item => item.text).join(' ')));
+  if (!titleRows.length) return '';
+  const selected = [titleRows[0]];
+  for (let i = 1; i < titleRows.length; i += 1) {
+    const previous = selected[selected.length - 1];
+    const current = titleRows[i];
+    if (previous.y - current.y > Math.max(previous.maxFont, current.maxFont) * 1.7) break;
+    selected.push(current);
+  }
+  return selected.map(row => row.items.sort((a, b) => a.x - b.x).map(item => item.text).join(' ')).join(' ').replace(/ +/g, ' ').trim();
+}
+
 export function extractPageColumnLines(items, headingPattern = /\bliquidity\b/i) {
   const rows = [];
   for (const item of Array.isArray(items) ? items : []) {
