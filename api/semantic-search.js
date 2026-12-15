@@ -1,5 +1,5 @@
-import { verifyUsageReservation } from "./usage-auth.js";
-import { splitIntoPassages } from "./passage-segmentation.js";
+import { verifyUsageReservation } from "../lib/usage-auth.js";
+import { splitIntoPassages } from "../lib/passage-segmentation.js";
 
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
 const MODEL = "text-embedding-3-small";
