@@ -5,6 +5,7 @@ import {
   extractFinancialRows,
   extractFinancialRowsFromItems,
   extractPageLines,
+  extractDocumentTitleFromItems,
   extractPageColumnLines,
   selectLiquidityEvidence,
   selectPrimaryFinancialEvidence
@@ -21,6 +22,16 @@ test("extractPageLines preserves visual row and column order", () => {
     "Cash and cash equivalents 1,022.4",
     "Prior period"
   ]);
+});
+
+test("extracts a two-line first-page title without merging the author row", () => {
+  const items = [
+    { str: "Trace-based Just-in-Time Type Specialization for Dynamic", transform: [18, 0, 0, 18, 80, 700] },
+    { str: "Languages", transform: [18, 0, 0, 18, 263, 680] },
+    { str: "Andreas Gal", transform: [11, 0, 0, 11, 120, 645] },
+    { str: "Abstract", transform: [11, 0, 0, 11, 80, 560] }
+  ];
+  assert.equal(extractDocumentTitleFromItems(items), "Trace-based Just-in-Time Type Specialization for Dynamic Languages");
 });
 
 test("classifies consolidated primary statements separately from reconciliations", () => {
