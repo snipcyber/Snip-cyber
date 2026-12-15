@@ -9,7 +9,7 @@ import {
   extractPageColumnLines,
   selectLiquidityEvidence,
   selectPrimaryFinancialEvidence
-} from "../api/pdf-search-utils.js";
+} from "../lib/pdf-search-utils.js";
 
 test("extractPageLines preserves visual row and column order", () => {
   const lines = extractPageLines([

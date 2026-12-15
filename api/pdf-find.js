@@ -1,10 +1,10 @@
-import { verifyUsageReservation } from "./usage-auth.js";
+import { verifyUsageReservation } from "../lib/usage-auth.js";
 import pdfParse from "pdf-parse/lib/pdf-parse.js";
 import { isIP } from "node:net";
 import { lookup as dnsLookup } from "node:dns";
 import { Agent, fetch as undiciFetch } from "undici";
 import findHandler from "./find.js";
-import { splitIntoPassages } from "./passage-segmentation.js";
+import { splitIntoPassages } from "../lib/passage-segmentation.js";
 import {
   extractFinancialRows,
   extractFinancialRowsFromItems,
@@ -14,7 +14,7 @@ import {
   isCashPositionLookup,
   selectLiquidityEvidence,
   selectPrimaryFinancialEvidence
-} from "./pdf-search-utils.js";
+} from "../lib/pdf-search-utils.js";
 
 export const PDF_SIZE_LIMITS = Object.freeze({
   free: 25 * 1024 * 1024,

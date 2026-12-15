@@ -5,7 +5,7 @@ import test, { afterEach } from "node:test";
 process.env.SUPABASE_URL ||= "https://test.supabase.co";
 process.env.SUPABASE_ANON_KEY ||= "test-anon";
 
-const { verifyUsageReservation } = await import("../api/usage-auth.js");
+const { verifyUsageReservation } = await import("../lib/usage-auth.js");
 const originalFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = originalFetch; });
 
