@@ -938,7 +938,10 @@
     const rawEvidence = item.quote || item.answer || item.text;
     const hasBrokenDecimal = /\b\d+\.\s+\d\b/.test(rawEvidence);
     const evidenceText = hasBrokenDecimal ? (item.answer || item.quote || '') : rawEvidence;
-    const text = $('question').value.trim() + '\n\nEvidence (PDF page ' + item.page + '):' +
+    const answer = String(item.answer || $('answer-text').textContent || '').trim();
+    const text = $('question').value.trim() +
+      (answer ? '\n\nAnswer:\n' + answer : '') +
+      '\n\nEvidence (PDF page ' + item.page + '):' +
       (evidenceText ? '\n' + evidenceText : ' Open the linked page to inspect the original source.');
     await sharePayload('Snip evidence', text, url, $('share-evidence'));
   }
@@ -976,6 +979,7 @@
     searchInProgress = true;
     if(!pdfUrl){$('status').textContent='Could not identify this PDF.';searchInProgress=false;return;}
     $('find').disabled=true;$('status').textContent='Snip is searching the PDF…';
+    $('answer-text').textContent='';$('answer-panel').hidden=true;$('share-evidence').hidden=true;
     diag('search-start', { question, pdfUrl });
     let reservationId = null;
     try {
@@ -1131,6 +1135,8 @@
         return;
       }
       $('usage').textContent=usageText(consumed);
+      $('answer-text').textContent = selected.answer || selected.quote || selected.text;
+      $('answer-panel').hidden = !$('answer-text').textContent.trim();
       await savePdfHighlight(app, selected.text, highlight.matchedPage || page, selected.quote || highlight.query, selected.ocr === true);
       pdfEvidenceItems = candidates.slice(0, 8);
       pdfEvidenceIndex = Math.max(0, pdfEvidenceItems.findIndex(candidate => candidate === selected));
@@ -1139,7 +1145,7 @@
       $('share-evidence').hidden = false;
       $('status').textContent = selected.ocr === true ? 'Opened scanned page ' + page + ' and marked the page containing OCR evidence.' : 'Opened page ' + (highlight.matchedPage || page) + ' and highlighted evidence ' + (pdfEvidenceIndex + 1) + ' of ' + pdfEvidenceItems.length + '.';
       diag('search-finished', { selectedPage: highlight.matchedPage || page, pageCount: data.pageCount, highlightFound: true, highlightQuery: highlight.query, highlightReason: null });
-    } catch(e){if(reservationId) await send({type:'SNIP_USAGE_RELEASE', reservationId}).catch(()=>{});diag('search-error', { message: e?.message || String(e) });$('status').textContent=e?.message||'Snip could not search this PDF.';}
+    } catch(e){$('answer-text').textContent='';$('answer-panel').hidden=true;if(reservationId) await send({type:'SNIP_USAGE_RELEASE', reservationId}).catch(()=>{});diag('search-error', { message: e?.message || String(e) });$('status').textContent=e?.message||'Snip could not search this PDF.';}
     finally { searchInProgress = false; $('find').disabled=false; }
   }
   $('share-evidence').onclick=shareCurrentPdfEvidence;
