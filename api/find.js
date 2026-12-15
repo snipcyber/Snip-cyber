@@ -1,5 +1,5 @@
-import { verifyUsageReservation } from "./usage-auth.js";
-import { splitIntoPassages } from "./passage-segmentation.js";
+import { verifyUsageReservation } from "../lib/usage-auth.js";
+import { splitIntoPassages } from "../lib/passage-segmentation.js";
 
 async function getSemanticScores(question, items) {
   if (!OPENAI_API_KEY || !items.length) return [];
