@@ -182,7 +182,7 @@ export function extractDocumentTitleFromItems(items) {
   if (!rows.length) return '';
   rows.sort((a, b) => b.y - a.y);
   const largestFont = Math.max(...rows.map(row => row.maxFont));
-  const titleRows = rows.filter(row => row.maxFont >= largestFont * 0.82 && /[\\p{L}]{3}/u.test(row.items.map(item => item.text).join(' ')));
+  const titleRows = rows.filter(row => row.maxFont >= largestFont * 0.82 && /[A-Za-z]{3}/.test(row.items.map(item => item.text).join(' ')));
   if (!titleRows.length) return '';
   const selected = [titleRows[0]];
   for (let i = 1; i < titleRows.length; i += 1) {
@@ -191,7 +191,7 @@ export function extractDocumentTitleFromItems(items) {
     if (previous.y - current.y > Math.max(previous.maxFont, current.maxFont) * 1.7) break;
     selected.push(current);
   }
-  return selected.map(row => row.items.sort((a, b) => a.x - b.x).map(item => item.text).join(' ')).join(' ').replace(/\\s+/g, ' ').trim();
+  return selected.map(row => row.items.sort((a, b) => a.x - b.x).map(item => item.text).join(' ')).join(' ').replace(/ +/g, ' ').trim();
 }
 
 export function extractPageColumnLines(items, headingPattern = /\bliquidity\b/i) {
