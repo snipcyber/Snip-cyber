@@ -39,3 +39,26 @@ button:disabled{opacity:.55;cursor:wait}
 
 
 #share-evidence,#share-snip,#evidence-prev,#evidence-next{background:#f2f8fa;color:#24343b;border-color:#dce8ec}#evidence-count{align-self:center;color:#617782;font-size:12px;white-space:nowrap}
+
+
+.answer-panel {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border, #d8e0e5);
+  border-radius: 10px;
+  background: var(--surface-soft, #f5f8fa);
+  color: var(--text, #17232b);
+}
+.answer-label {
+  margin-bottom: 5px;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .09em;
+  opacity: .68;
+}
+.answer-text {
+  margin: 0;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
