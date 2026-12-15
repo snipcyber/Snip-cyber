@@ -1,4 +1,4 @@
-import { verifyUsageReservation } from "./usage-auth.js";
+import { verifyUsageReservation } from "../lib/usage-auth.js";
 import pdfParse from "pdf-parse/lib/pdf-parse.js";
 import { Agent, fetch as undiciFetch } from "undici";
 import {
