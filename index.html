@@ -3,27 +3,152 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Snip helps you find relevant passages in webpages and PDFs, then jump to the source context.">
-  <title>Snip — Find it in context</title>
+  <meta name="description" content="Find answers inside webpages and PDFs with Snip. Ask a question, locate the relevant passage, jump to the source and verify it in context.">
+  <meta name="theme-color" content="#ffffff">
+  <title>Snip — Find It In Context</title>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-<header class="site-header"><a class="brand" href="/" aria-label="Snip home"><span class="brand-mark">S</span> snip</a><nav><a href="#how-it-works">How it works</a><a href="/install.html">Download</a><a href="#pricing">Pricing</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a></nav></header>
+<header class="site-header">
+  <a class="brand" href="/" aria-label="Snip home"><span class="brand-mark">S</span> snip</a>
+  <nav aria-label="Main navigation">
+    <a href="#how-it-works">How it works</a>
+    <a href="#web-and-pdf">Web + PDF</a>
+    <a href="/install.html">Download</a>
+    <a href="#pricing">Pricing</a>
+    <a href="/privacy.html">Privacy</a>
+  </nav>
+</header>
+
 <main>
-<section class="hero wrap">
-  <div class="eyebrow">FIND IT IN CONTEXT</div>
-  <h1>Stop searching.<br><span>Find the exact passage.</span></h1>
-  <p class="lead">Snip helps you locate relevant information in webpages and PDFs, highlight the passage, and jump straight to where it appears.</p>
-  <a class="button" href="/Snip_LATEST.zip" download>Download Snip for Chrome <span aria-hidden="true">↓</span></a>
-  <p class="fine-print" style="margin:14px 0 0">Chrome extension · Version 2.4.6 · <a class="text-link" href="/install.html">View installation instructions →</a></p>
-  <div class="demo" aria-label="Illustration of Snip finding a passage">
-    <div class="demo-top"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="demo-label">A document · source context</span></div>
-    <div class="demo-body"><div class="demo-question"><span class="search-icon">⌕</span><span>Where does the report explain annual revenue?</span></div><div class="document-lines"><span class="line wide"></span><span class="line medium"></span><span class="line short"></span><span class="highlight">Revenue for the year increased compared with the prior period.</span><span class="line wide"></span><span class="line medium"></span></div><div class="source-note"><span class="check">✓</span> Relevant passage found · source context</div></div>
-  </div>
-</section>
-<section id="how-it-works" class="section wrap"><div class="section-kicker">HOW IT WORKS</div><h2>From question to source in a few steps.</h2><div class="steps"><article><div class="step-number">01</div><h3>Ask</h3><p>Enter a question about information on a webpage or in a supported PDF.</p></article><article><div class="step-number">02</div><h3>Find</h3><p>Snip searches the supplied content and identifies a relevant passage.</p></article><article><div class="step-number">03</div><h3>Jump to context</h3><p>Use the result to return to the source location and inspect the surrounding information.</p></article></div><p style="margin-top:25px"><a class="text-link" href="/install.html">See the step-by-step installation guide →</a></p></section>
-<section id="pricing" class="section pricing-section"><div class="wrap"><div class="section-kicker">SIMPLE PRICING</div><h2>Choose the plan that fits your research.</h2><p class="muted">Prices shown in USD. Subscription checkout availability is not represented here.</p><div class="plans"><article class="plan"><h3>Pro</h3><p class="price">$5<span>/month</span></p><p>For regular reading, research, and document searches.</p><ul><li>Find relevant passages</li><li>Webpage and PDF workflow, where supported</li><li>Jump back to source context</li></ul><p class="fine-print">Plan limits and included features are governed by the product configuration presented at purchase.</p></article><article class="plan plan-featured"><div class="plan-badge">More capacity</div><h3>Unlimited</h3><p class="price">$15<span>/month</span></p><p>For people who use Snip throughout the day.</p><ul><li>Snip’s search-and-source workflow</li><li>Designed for frequent use</li><li>Webpage and PDF workflow, where supported</li></ul><p class="fine-print">“Unlimited” is the plan name; usage remains subject to reasonable-use and service limitations disclosed in the product.</p></article></div><p class="pricing-note">Subscription checkout will be available after payment activation. Current plan and usage details are shown in the extension.</p></div></section>
-<section class="closing wrap"><h2>Spend less time hunting for information.</h2><p>Use Snip to get from a question to the passage that helps answer it.</p><a class="text-link" href="/install.html">Download Snip and get started →</a></section>
+  <section class="hero wrap">
+    <div class="eyebrow">ASK. FIND. VERIFY.</div>
+    <h1>Find the answer.<br><span>See exactly where it came from.</span></h1>
+    <p class="lead">Snip searches the webpage or PDF you are reading, finds a relevant passage, and takes you back to the source so you can check the evidence yourself.</p>
+    <div class="hero-actions">
+      <a class="button" href="/Snip_LATEST.zip" download>Download Snip for Chrome <span aria-hidden="true">↓</span></a>
+      <a class="secondary-button" href="#how-it-works">See how it works</a>
+    </div>
+    <p class="fine-print hero-meta">Chrome extension · Version 2.4.6 · Free plan available · <a class="text-link" href="/install.html">Installation guide</a></p>
+
+    <div class="demo" aria-label="Illustration showing a question and a highlighted source passage">
+      <div class="demo-top"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="demo-label">Your page or document</span></div>
+      <div class="demo-body">
+        <div class="demo-question"><span class="search-icon" aria-hidden="true">⌕</span><span>What does the report say about annual revenue?</span></div>
+        <div class="document-lines">
+          <span class="line wide"></span><span class="line medium"></span><span class="line short"></span>
+          <span class="highlight">Revenue for the year increased compared with the prior period.</span>
+          <span class="line wide"></span><span class="line medium"></span>
+        </div>
+        <div class="source-note"><span class="check">✓</span> Matching passage · return to the original source to verify</div>
+      </div>
+    </div>
+    <p class="demo-disclaimer">Illustrative example. Actual results depend on the content and document layout.</p>
+  </section>
+
+  <section id="how-it-works" class="section wrap">
+    <div class="section-kicker">HOW SNIP WORKS</div>
+    <h2>From a question to the source passage.</h2>
+    <p class="section-intro">No need to keep scrolling through a long page or manually hunt through a document.</p>
+    <div class="steps">
+      <article><div class="step-number">01</div><h3>Ask</h3><p>Open Snip on the webpage or PDF you are reading and enter a specific question.</p></article>
+      <article><div class="step-number">02</div><h3>Find</h3><p>Snip searches the available page or document text and returns relevant supporting evidence.</p></article>
+      <article><div class="step-number">03</div><h3>Verify</h3><p>Jump to the matching passage, inspect its surrounding context and check the original source before relying on the result.</p></article>
+    </div>
+  </section>
+
+  <section id="web-and-pdf" class="section product-section">
+    <div class="wrap">
+      <div class="section-kicker">ONE WORKFLOW, TWO SOURCES</div>
+      <h2>Search webpages and PDFs in context.</h2>
+      <div class="feature-grid">
+        <article class="feature-card">
+          <div class="feature-label">WEBPAGES</div>
+          <h3>Find it on the page you already have open.</h3>
+          <p>Ask about the current webpage. Snip searches the page content available to the extension and helps you return to the relevant passage instead of relying on an answer without a source.</p>
+          <ul><li>Question-led page search</li><li>Relevant passage and source context</li><li>Jump back to the matching location</li></ul>
+        </article>
+        <article class="feature-card">
+          <div class="feature-label">PDF DOCUMENTS</div>
+          <h3>Find the passage inside a long document.</h3>
+          <p>Open a PDF in Chrome and use Snip’s PDF search window to locate relevant text, move to the matching page and inspect the evidence in the document.</p>
+          <ul><li>PDF text search and evidence retrieval</li><li>Page-aware results and highlighting</li><li>Local PDF text indexing for repeat searches</li></ul>
+          <p class="feature-footnote">Scanned or image-only PDFs may require OCR support to be enabled. Some protected, unusual or complex PDF layouts may not be fully readable.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section wrap evidence-section">
+    <div class="section-kicker">BUILT AROUND EVIDENCE</div>
+    <h2>An answer is only useful if you can check it.</h2>
+    <div class="evidence-points">
+      <article><h3>See the passage</h3><p>Snip returns supporting text so you can judge whether it actually answers your question.</p></article>
+      <article><h3>Return to the source</h3><p>Jump to the relevant webpage location or PDF page and read the surrounding material.</p></article>
+      <article><h3>Keep your judgement</h3><p>AI-assisted retrieval can make mistakes. Always verify important facts against the original source.</p></article>
+    </div>
+  </section>
+
+  <section id="pricing" class="section pricing-section">
+    <div class="wrap">
+      <div class="section-kicker">STRAIGHTFORWARD PLANS</div>
+      <h2>Start free. Upgrade when you need more.</h2>
+      <p class="muted">All prices are in US dollars. Your current plan and remaining usage are shown inside Snip.</p>
+      <div class="plans plans-three">
+        <article class="plan">
+          <h3>Free</h3>
+          <p class="price">$0<span>/always</span></p>
+          <p>Try the full search workflow at no cost.</p>
+          <ul><li>10 searches per day</li><li>Webpage and PDF search, where supported</li><li>Evidence and source navigation</li></ul>
+          <a class="plan-link" href="/install.html">Get started free →</a>
+        </article>
+        <article class="plan">
+          <h3>Pro</h3>
+          <p class="price">$5<span>/month</span></p>
+          <p>For regular reading, study and research.</p>
+          <ul><li>500 searches per month</li><li>Webpage and PDF search, where supported</li><li>Evidence and source navigation</li></ul>
+          <a class="plan-link" href="/install.html">Explore Snip →</a>
+        </article>
+        <article class="plan plan-featured">
+          <div class="plan-badge">Highest allowance</div>
+          <h3>Unlimited</h3>
+          <p class="price">$15<span>/month</span></p>
+          <p>For frequent, everyday use.</p>
+          <ul><li>No fixed Snip search allowance</li><li>Webpage and PDF search, where supported</li><li>Evidence and source navigation</li></ul>
+          <p class="fine-print">Subject to reasonable-use, technical and service protections.</p>
+          <a class="plan-link" href="/install.html">Explore Snip →</a>
+        </article>
+      </div>
+      <p class="pricing-note">Paid plan purchase and subscription management are handled from within the extension when checkout is enabled. Review the final price, billing interval and renewal terms before confirming a purchase.</p>
+    </div>
+  </section>
+
+  <section class="section wrap faq-section">
+    <div class="section-kicker">QUESTIONS</div>
+    <h2>Good to know before you start.</h2>
+    <div class="faq-list">
+      <details><summary>Does Snip work with both webpages and PDFs?</summary><p>Yes. Snip has a webpage search workflow and a dedicated PDF search window. Results depend on the text that can be accessed and extracted from the source.</p></details>
+      <details><summary>Does Snip guarantee that every answer is correct?</summary><p>No. Snip helps locate supporting passages; it does not guarantee that an AI-assisted answer is complete or correct. Check the highlighted passage and its surrounding context in the original source.</p></details>
+      <details><summary>Can Snip read scanned PDFs?</summary><p>Scanned PDFs may need OCR support. OCR is an optional server configuration and may not be enabled. PDFs with no extractable text may therefore be unsupported.</p></details>
+      <details><summary>How do I install Snip?</summary><p>Download the ZIP, extract it, open chrome://extensions, enable Developer mode and choose Load unpacked. Select the extracted folder containing manifest.json. The <a href="/install.html">full installation guide</a> walks through each step.</p></details>
+      <details><summary>Where can I get help?</summary><p>Email <a href="mailto:snip.support@gmail.com">snip.support@gmail.com</a>. Include your browser version and a description of the issue. Never send your password or payment-card details.</p></details>
+    </div>
+  </section>
+
+  <section class="closing wrap">
+    <h2>Find it. Then verify it.</h2>
+    <p>Install Snip and try it on a webpage or PDF you are reading.</p>
+    <a class="button" href="/Snip_LATEST.zip" download>Download Snip for Chrome <span aria-hidden="true">↓</span></a>
+    <p class="fine-print"><a class="text-link" href="/install.html">Read the installation guide →</a></p>
+  </section>
 </main>
-<footer class="site-footer"><div class="wrap footer-inner"><a class="brand" href="/"><span class="brand-mark">S</span> snip</a><div class="footer-links"><a href="/install.html">Download & Install</a><a href="/privacy.html">Privacy Policy</a><a href="/terms.html">Terms of Service</a><a href="mailto:snip.support@gmail.com">Contact support</a></div><p class="fine-print">© <span id="year">2026</span> Snip. Product and subscription details are subject to the information shown in the app at purchase.</p></div></footer>
-</body></html>
+
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <a class="brand" href="/"><span class="brand-mark">S</span> snip</a>
+    <div class="footer-links"><a href="/install.html">Download & Install</a><a href="/privacy.html">Privacy Policy</a><a href="/terms.html">Terms of Service</a><a href="mailto:snip.support@gmail.com">Contact support</a></div>
+    <p class="fine-print">© 2026 Snip — Find It In Context. Results should be verified against the original source.</p>
+  </div>
+</footer>
+</body>
+</html>
