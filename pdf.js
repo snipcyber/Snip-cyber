@@ -919,14 +919,42 @@
   }
   async function sharePayload(title, text, url, button) {
     const original = button.textContent;
-    try {
-      if (navigator.share) await navigator.share({ title, text, url });
-      else if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText([text, url].filter(Boolean).join('\n'));
+    const payload = [text, url].filter(Boolean).join('\n');
+    const setStatus = message => { if ($('status')) $('status').textContent = message; };
+    const copyFallback = async () => {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(payload);
         button.textContent = 'Copied';
+        setStatus('Share text and link copied to your clipboard.');
         setTimeout(() => { button.textContent = original; }, 1800);
-      } else window.prompt('Copy this link:', url);
-    } catch (error) { if (error && error.name !== 'AbortError') { try { window.prompt('Copy this link:', url); } catch (_) {} } }
+        return true;
+      }
+      window.prompt('Copy this share text and link:', payload);
+      setStatus('Copy the share text and link from the dialog.');
+      return false;
+    };
+    button.disabled = true;
+    try {
+      if (navigator.share) {
+        setStatus('Opening your device share options…');
+        try {
+          await navigator.share({ title, text, url });
+          setStatus('Share completed.');
+        } catch (error) {
+          if (error && error.name === 'AbortError') {
+            setStatus('Sharing cancelled.');
+          } else {
+            await copyFallback();
+          }
+        }
+      } else {
+        await copyFallback();
+      }
+    } catch (error) {
+      setStatus('Sharing was unavailable. ' + (error?.message || 'Please try again.'));
+    } finally {
+      button.disabled = false;
+    }
   }
   async function shareCurrentPdfEvidence() {
     const item = pdfEvidenceItems[pdfEvidenceIndex];
