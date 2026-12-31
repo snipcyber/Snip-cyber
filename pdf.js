@@ -1000,9 +1000,6 @@
       (evidenceText ? '\n' + evidenceText : ' Open the linked page to inspect the original source.');
     await sharePayload('Snip evidence', text, url, $('share-evidence'));
   }
-  async function shareSnipWithFriends() {
-    await sharePayload('Snip — Find It In Context', 'Find answers in context, jump to evidence, and verify the source with Snip.', 'https://github.com/snipcyber/Snip-cyber', $('share-snip'));
-  }
   async function navigatePdfEvidence(direction) {
     if (pdfEvidenceItems.length < 2) return;
     const nextIndex = (pdfEvidenceIndex + direction + pdfEvidenceItems.length) % pdfEvidenceItems.length;
@@ -1204,7 +1201,6 @@
     finally { searchInProgress = false; $('find').disabled=false; }
   }
   $('share-evidence').onclick=shareCurrentPdfEvidence;
-  $('share-snip').onclick=shareSnipWithFriends;
   $('evidence-prev').onclick=()=>navigatePdfEvidence(-1);
   $('evidence-next').onclick=()=>navigatePdfEvidence(1);
   $('find').onclick=search;$('question').addEventListener('keydown',e=>{if(e.key==='Enter')search();if(e.key==='Escape')window.close()});$('close').onclick=()=>window.close();
