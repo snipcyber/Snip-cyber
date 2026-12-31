@@ -9,9 +9,16 @@ const css = read("../content.css");
 const pdfHtml = read("../pdf.html");
 const background = read("../background.js");
 const viewerCss = read("../web/viewer.css");
+const viewerHtml = read("../web/viewer.html");
 
 test("PDF text-layer render events cannot bypass the DOM readiness check", () => {
   assert.match(pdf, /const onRendered = evt => \{ if \(evt\?\.pageNumber === page && isReady\(\)\) finish\(true\); \};/);
+});
+
+test("PDF text-range matching preserves word boundaries across positioned text spans", () => {
+  assert.match(pdf, /getBoundingClientRect\?\.\(\)/);
+  assert.match(pdf, /const sameLine = Math\.abs\(currentMidY - previousMidY\)/);
+  assert.match(pdf, /gap > Math\.max\(0\.75, Math\.min\(2\.5/);
 });
 
 test("PDF.js iframe uses the soft purple palette for both normal and selected matches", () => {
@@ -34,6 +41,7 @@ test("web and PDF evidence use the same soft purple palette", () => {
 
 test("Executive Brief is removed from the PDF product and message handler", () => {
   assert.doesNotMatch(pdfHtml, /Executive Brief|brief-panel|brief-output/);
+  assert.doesNotMatch(viewerHtml, /Executive Brief|executive-brief|brief-panel|brief-output/i);
   assert.doesNotMatch(pdf, /createExecutiveBrief|SNIP_BACKEND_PDF_SUMMARY/);
   assert.doesNotMatch(background, /SNIP_BACKEND_PDF_SUMMARY|\/api\/summary/);
 });
