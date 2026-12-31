@@ -137,100 +137,123 @@
     return waitForTextLayer(app, page);
   }
 
-  // Use one DOM Range for a clean, continuous PDF evidence highlight.
+  // Paint a verified PDF phrase with positioned rectangles derived from the
+  // actual text Range. Unlike PDF.js find spans or CSS Custom Highlights, this
+  // works across text-item boundaries and wrapped lines in the embedded viewer.
   function applySinglePdfHighlight(app, page, phrase) {
-    const root = app.pdfViewer.getPageView(page - 1)?.textLayer?.div;
+    const view = app.pdfViewer.getPageView(page - 1);
+    const root = view?.textLayer?.div;
+    const pageDiv = view?.div;
     const doc = root?.ownerDocument, win = doc?.defaultView;
-    if (!root || !doc || !phrase) return false;
+    if (!root || !pageDiv || !doc || !phrase) return false;
 
-    // PDF.js owns the actual selected-match spans. Set its theme variables and
-    // fallback rules in the viewer document itself; styling only the outer Snip
-    // window cannot override the cross-origin PDF.js iframe stylesheet.
-    doc.documentElement.style.setProperty('--highlight-bg-color', 'rgba(150,140,255,.24)');
-    doc.documentElement.style.setProperty('--highlight-selected-bg-color', 'rgba(150,140,255,.42)');
+    const teal = 'rgba(0,184,208,.30)';
+    doc.documentElement.style.setProperty('--highlight-bg-color', teal);
+    doc.documentElement.style.setProperty('--highlight-selected-bg-color', 'rgba(0,184,208,.42)');
+
     let style = doc.getElementById('snip-pdf-evidence-style');
     if (!style) {
       style = doc.createElement('style');
       style.id = 'snip-pdf-evidence-style';
-      style.textContent = '.textLayer .highlight{background-color:rgba(150,140,255,.24)!important}.textLayer .highlight.selected{background-color:rgba(150,140,255,.42)!important;color:inherit!important}::highlight(snip-pdf-evidence){background-color:rgba(150,140,255,.42);color:inherit;text-decoration:underline rgba(92,78,196,.55) 2px;text-underline-offset:2px}';
+      style.textContent = [
+        '.textLayer .highlight{background-color:rgba(0,184,208,.30)!important;color:inherit!important}',
+        '.textLayer .highlight.selected{background-color:rgba(0,184,208,.42)!important;color:inherit!important}',
+        '.snip-pdf-range-overlay{position:absolute;inset:0;z-index:20;pointer-events:none;overflow:visible}',
+        '.snip-pdf-range-overlay span{position:absolute;display:block;background:rgba(0,184,208,.34);border-radius:2px;box-shadow:inset 0 0 0 1px rgba(0,143,163,.24)}'
+      ].join('');
       (doc.head || doc.documentElement).appendChild(style);
     }
 
-    // Keep PDF.js's own selected spans as a reliable fallback on browsers
-    // without the CSS Custom Highlight API.
-    if (!win?.CSS?.highlights || typeof win.Highlight !== 'function') return false;
     const norm = value => String(value || '').normalize('NFKC')
-      .replace(/[\u00ad\u200b\ufeff]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+      .replace(/[\\u00ad\\u200b\\ufeff]/g, '').toLowerCase();
     const chars = [], walker = doc.createTreeWalker(root, win.NodeFilter.SHOW_TEXT);
-    let node, previousNode = null, pending = null;
+    let node, previousNode = null, pendingSpace = null;
     while ((node = walker.nextNode())) {
       const value = node.nodeValue || '';
-      if (previousNode && previousNode.parentElement !== node.parentElement && chars.length &&
-          !/\s/.test(chars[chars.length - 1].char) && !/^\s/.test(value)) {
-        // PDF.js positions each text item in its own span. Add a synthetic word
-        // boundary only when the spans are visually separated (or on different
-        // baselines); adjacent spans can be fragments of the same word.
-        const previousRect = previousNode.parentElement?.getBoundingClientRect?.();
-        const currentRect = node.parentElement?.getBoundingClientRect?.();
-        if (previousRect && currentRect) {
-          const previousMidY = (previousRect.top + previousRect.bottom) / 2;
-          const currentMidY = (currentRect.top + currentRect.bottom) / 2;
-          const sameLine = Math.abs(currentMidY - previousMidY) <=
-            Math.max(2, Math.max(previousRect.height, currentRect.height) * 0.45);
+      if (previousNode && previousNode.parentElement !== node.parentElement &&
+          chars.length && !/\\s/.test(chars[chars.length - 1].char) && !/^\\s/.test(value)) {
+        const a = previousNode.parentElement?.getBoundingClientRect?.();
+        const b = node.parentElement?.getBoundingClientRect?.();
+        if (a && b) {
+          const sameLine = Math.abs((a.top+a.bottom-b.top-b.bottom)/2) <=
+            Math.max(2, Math.max(a.height,b.height)*.45);
           const rtl = win.getComputedStyle(node.parentElement).direction === 'rtl';
-          const gap = rtl ? previousRect.left - currentRect.right : currentRect.left - previousRect.right;
-          if (!sameLine || gap > Math.max(0.75, Math.min(2.5, currentRect.height * 0.12))) {
-            chars.push({ char: ' ', node, offset: 0 });
+          const gap = rtl ? a.left-b.right : b.left-a.right;
+          if (!sameLine || gap > Math.max(.75, Math.min(2.5,b.height*.12))) {
+            chars.push({char:' ',node,offset:0,length:0});
           }
-        } else {
-          chars.push({ char: ' ', node, offset: 0 });
         }
       }
-      for (let i = 0; i < value.length; i++) {
-        const ch = value[i];
-        if (/\s/.test(ch)) { if (chars.length && !pending) pending = { node, offset: i }; continue; }
-        if (pending) { chars.push({ char: ' ', ...pending }); pending = null; }
-        for (const part of norm(ch)) chars.push({ char: part, node, offset: i });
+      for (let offset=0; offset<value.length;) {
+        const cp = String.fromCodePoint(value.codePointAt(offset));
+        const length = cp.length;
+        if (/\\s/.test(cp)) {
+          if (chars.length && !pendingSpace) pendingSpace={node,offset,length};
+          offset+=length;
+          continue;
+        }
+        if (pendingSpace) {
+          chars.push({char:' ',...pendingSpace});
+          pendingSpace=null;
+        }
+        for (const part of norm(cp)) chars.push({char:part,node,offset,length});
+        offset+=length;
       }
-      previousNode = node;
+      previousNode=node;
     }
-    const haystack = chars.map(x => x.char).join(''), needle = norm(phrase);
-    const start = haystack.indexOf(needle);
-    if (start < 0 || !needle) return false;
-    const first = chars[start], last = chars[start + needle.length - 1];
+    const haystack=chars.map(item=>item.char).join('');
+    const needle=norm(phrase).replace(/\\s+/g,' ').trim();
+    const index=haystack.indexOf(needle);
+    if (index<0 || !needle) return false;
+    const first=chars[index], last=chars[index+needle.length-1];
+    if (!first || !last) return false;
+
     try {
-      const range = doc.createRange();
-      range.setStart(first.node, first.offset); range.setEnd(last.node, last.offset + 1);
-      win.CSS.highlights.set('snip-pdf-evidence', new win.Highlight(range));
-      return true;
-    } catch (error) { console.debug('[Snip PDF] single-range highlight unavailable', error); return false; }
+      const range=doc.createRange();
+      range.setStart(first.node,first.offset);
+      range.setEnd(last.node,last.offset+last.length);
+      const rects=Array.from(range.getClientRects()).filter(r=>r.width>0 && r.height>0);
+      if (!rects.length) return false;
+
+      let overlay=pageDiv.querySelector(':scope > .snip-pdf-range-overlay');
+      if (!overlay) {
+        overlay=doc.createElement('div');
+        overlay.className='snip-pdf-range-overlay';
+        pageDiv.appendChild(overlay);
+      }
+      overlay.replaceChildren();
+      const pageRect=pageDiv.getBoundingClientRect();
+      for (const rect of rects) {
+        const mark=doc.createElement('span');
+        mark.style.left=(rect.left-pageRect.left)+'px';
+        mark.style.top=(rect.top-pageRect.top)+'px';
+        mark.style.width=rect.width+'px';
+        mark.style.height=rect.height+'px';
+        overlay.appendChild(mark);
+      }
+      return overlay.childElementCount===rects.length;
+    } catch(error) {
+      console.debug('[Snip PDF] positioned highlight unavailable',error);
+      return false;
+    }
   }
 
-  // Confirm a visible PDF highlight. PDF.js's find controller can report a
-  // match before it paints .highlight.selected spans (and some text-layer
-  // layouts never expose those spans reliably). In that case, paint the
-  // verified phrase directly with the CSS Custom Highlight API.
-  async function highlightRendered(app, page, phrase = '', fallbackPhrase = '', timeoutMs = 6000) {
-    const started = Date.now();
-    let directAttempted = false;
-    while (Date.now() - started < timeoutMs) {
+  // Confirm that the positioned teal marks exist in the rendered PDF page.
+  async function highlightRendered(app,page,phrase='',fallbackPhrase='',timeoutMs=6000) {
+    const started=Date.now();
+    while(Date.now()-started<timeoutMs) {
       try {
-        const view = app.pdfViewer.getPageView(page - 1);
-        const root = view?.textLayer?.div;
-        const spans = root?.querySelectorAll('.highlight.selected');
-        if (spans && spans.length > 0) return true;
-
-        // The page and phrase have already been matched against PDF.js's
-        // extracted page text. Do not depend on PDF.js's separate find-span
-        // rendering step to make that verified match visible.
-        if (!directAttempted && root && root.childElementCount > 0) {
-          directAttempted = true;
-          if (phrase && applySinglePdfHighlight(app, page, phrase)) return true;
-          if (fallbackPhrase && fallbackPhrase !== phrase &&
-              applySinglePdfHighlight(app, page, fallbackPhrase)) return true;
+        const view=app.pdfViewer.getPageView(page-1);
+        const root=view?.textLayer?.div;
+        const overlay=view?.div?.querySelector(':scope > .snip-pdf-range-overlay');
+        if (overlay?.childElementCount>0) return true;
+        if (root?.childElementCount>0) {
+          if (phrase && applySinglePdfHighlight(app,page,phrase)) return true;
+          if (fallbackPhrase && fallbackPhrase!==phrase &&
+              applySinglePdfHighlight(app,page,fallbackPhrase)) return true;
         }
-      } catch (error) {
-        console.debug('[Snip PDF] highlight verification retry', error);
+      } catch(error) {
+        console.debug('[Snip PDF] highlight verification retry',error);
       }
       await delay(100);
     }
