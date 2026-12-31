@@ -180,13 +180,20 @@ export default async function handler(req, res) {
       .map(item => ({ ...item, score: scoreSentence(item, info) }))
       .sort((a, b) => b.score - a.score);
 
+    // For very large PDFs, embedding every sentence adds avoidable latency and
+    // cost. Use lexical relevance to select a broad candidate window, then
+    // semantically rerank that window. The complete sentence set remains
+    // available to deterministic ranking and evidence-neighbour expansion.
+    const SEMANTIC_CANDIDATE_LIMIT = 5000;
+    const semanticCandidates = ranked.slice(0, SEMANTIC_CANDIDATE_LIMIT);
+
     // Semantic retrieval supplements lexical ranking. If embeddings fail,
     // the existing deterministic search continues unchanged.
     try {
-      const semanticScores = await getSemanticScores(question, ranked);
+      const semanticScores = await getSemanticScores(question, semanticCandidates);
       semanticScores.forEach((score, index) => {
-        ranked[index].semantic_score = score;
-        ranked[index].score += score * 40;
+        semanticCandidates[index].semantic_score = score;
+        semanticCandidates[index].score += score * 40;
       });
       ranked.sort((a, b) => b.score - a.score);
     } catch (error) {
