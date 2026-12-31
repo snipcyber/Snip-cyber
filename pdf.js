@@ -137,7 +137,7 @@
     return waitForTextLayer(app, page);
   }
 
-  // Paint a verified PDF phrase with positioned rectangles derived from the
+  // Snip 2.5.0: paint verified PDF evidence with positioned rectangles derived from the
   // actual text Range. Unlike PDF.js find spans or CSS Custom Highlights, this
   // works across text-item boundaries and wrapped lines in the embedded viewer.
   function applySinglePdfHighlight(app, page, phrase) {
