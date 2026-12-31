@@ -67,7 +67,7 @@
         .snip-plan-dismiss { border:0; background:transparent; color:#65757b; font:inherit; font-size:20px; line-height:1; padding:0 4px; cursor:pointer; }
         .snip-plan-dismiss:hover { color:#111; }
         .snip-plan:focus-visible,.snip-btn:focus-visible,.snip-link-btn:focus-visible { outline:2px solid #00b8d0; outline-offset:2px; }
-        .snip-highlight { background:rgba(255,255,0,.28)!important; color:inherit!important; border-radius:3px; padding:1px 2px; box-shadow:0 0 0 1px rgba(255,255,0,.32); scroll-margin-top:35vh; }
+        .snip-highlight { background:rgba(150,140,255,.36)!important; color:inherit!important; border-radius:3px; padding:1px 2px; box-shadow:0 0 0 1px rgba(92,78,196,.30); scroll-margin-top:35vh; }
         .snip-banner { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); z-index:2147483646; background:#fff; color:#111; border:1px solid #eee; border-radius:999px; padding:9px 15px; box-shadow:0 8px 30px rgba(0,0,0,.18); font:13px Inter,ui-sans-serif,system-ui,sans-serif; }
         [hidden] { display:none!important; }
         @media(max-width:420px) { .snip-card { padding:9px; border-radius:13px; } .snip-row { gap:5px; } .snip-input { padding:9px 8px; font-size:12px; } .snip-find { padding-inline:10px; } .snip-close { padding-inline:10px; } .snip-auth-panel { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } .snip-plan { flex:0 0 145px; } .snip-auth-row { gap:9px; } }
@@ -546,19 +546,19 @@
     style.id = "snip-page-highlight-styles";
     style.textContent = `
       span.snip-highlight {
-        background: rgba(255,255,0,.28) !important;
-        background-color: rgba(255,255,0,.28) !important;
+        background: rgba(150,140,255,.36) !important;
+        background-color: rgba(150,140,255,.36) !important;
         color: inherit !important;
         border-radius: 3px !important;
         padding: 0 1px !important;
-        box-shadow: 0 0 0 1px rgba(255,255,0,.32) !important;
+        box-shadow: 0 0 0 1px rgba(92,78,196,.30) !important;
         -webkit-box-decoration-break: clone !important;
         box-decoration-break: clone !important;
       }
       ::highlight(snip-evidence) {
-        background-color: rgba(255, 225, 0, .34);
+        background-color: rgba(150, 140, 255, .42);
         color: inherit;
-        text-decoration: underline rgba(210, 160, 0, .55) 2px;
+        text-decoration: underline rgba(92, 78, 196, .55) 2px;
         text-underline-offset: 2px;
       }
     `;
@@ -880,12 +880,12 @@
         const span = document.createElement("span");
         span.className = "snip-highlight";
         // Inline !important declarations survive common site-wide span resets.
-        span.style.setProperty("background", "rgba(255,255,0,.28)", "important");
-        span.style.setProperty("background-color", "rgba(255,255,0,.28)", "important");
+        span.style.setProperty("background", "rgba(150,140,255,.36)", "important");
+        span.style.setProperty("background-color", "rgba(150,140,255,.36)", "important");
         span.style.setProperty("color", "inherit", "important");
         span.style.setProperty("border-radius", "3px", "important");
         span.style.setProperty("padding", "0 1px", "important");
-        span.style.setProperty("box-shadow", "0 0 0 2px rgba(255,193,7,.38)", "important");
+        span.style.setProperty("box-shadow", "0 0 0 2px rgba(92,78,196,.30)", "important");
         span.style.setProperty("-webkit-box-decoration-break", "clone", "important");
         span.style.setProperty("box-decoration-break", "clone", "important");
         target.parentNode.insertBefore(span, target);
