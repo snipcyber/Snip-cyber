@@ -176,8 +176,8 @@ export function toBlocks(text, page) {
 export function pagesNeedingOcr(pageTexts) {
   const candidates = [];
   for (const [page, value] of pageTexts instanceof Map ? pageTexts : []) {
-    const text = String(value || "").replace(/\\s+/g, " ").trim();
-    const words = text.match(/[\\p{L}\\p{N}]{2,}/gu) || [];
+    const text = String(value || "").replace(/\s+/g, " ").trim();
+    const words = text.match(/[\p{L}\p{N}]{2,}/gu) || [];
     if (text.length < 100 && words.length < 18) candidates.push(page);
   }
   return candidates;
@@ -186,7 +186,7 @@ export function pagesNeedingOcr(pageTexts) {
 export function shouldUseOcrText(existingText, ocrText) {
   const existing = String(existingText || "").trim();
   const scanned = String(ocrText || "").trim();
-  const words = scanned.match(/[\\p{L}\\p{N}]{2,}/gu) || [];
+  const words = scanned.match(/[\p{L}\p{N}]{2,}/gu) || [];
   return scanned.length >= 80 &&
     words.length >= 12 &&
     scanned.length >= Math.max(80, existing.length * 1.8);
