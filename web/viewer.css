@@ -14,8 +14,8 @@
  */
 
 :root {
-  --highlight-bg-color: rgba(150, 140, 255, 0.24);
-  --highlight-selected-bg-color: rgba(150, 140, 255, 0.42);
+  --highlight-bg-color: rgba(0, 184, 208, 0.30);
+  --highlight-selected-bg-color: rgba(0, 184, 208, 0.42);
 }
 
 @media screen and (forced-colors: active) {
