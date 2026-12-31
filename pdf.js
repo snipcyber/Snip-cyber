@@ -143,13 +143,12 @@
   function applySinglePdfHighlight(app, page, phrase) {
     const view = app.pdfViewer.getPageView(page - 1);
     const root = view?.textLayer?.div;
-    const pageDiv = view?.div;
     const doc = root?.ownerDocument, win = doc?.defaultView;
-    if (!root || !pageDiv || !doc || !phrase) return false;
+    if (!root || !doc || !phrase) return false;
 
     // Remove any prior mark first: an old highlight must never make a new,
     // unmatched query look successful.
-    pageDiv.querySelector(':scope > .snip-pdf-range-overlay')?.replaceChildren();
+    root.querySelector(':scope > .snip-pdf-range-overlay')?.replaceChildren();
 
     const teal = 'rgba(0,184,208,.30)';
     doc.documentElement.style.setProperty('--highlight-bg-color', teal);
@@ -219,14 +218,14 @@
       const rects=Array.from(range.getClientRects()).filter(r=>r.width>0 && r.height>0);
       if (!rects.length) return false;
 
-      let overlay=pageDiv.querySelector(':scope > .snip-pdf-range-overlay');
+      let overlay=root.querySelector(':scope > .snip-pdf-range-overlay');
       if (!overlay) {
         overlay=doc.createElement('div');
         overlay.className='snip-pdf-range-overlay';
-        pageDiv.appendChild(overlay);
+        root.appendChild(overlay);
       }
       overlay.replaceChildren();
-      const pageRect=pageDiv.getBoundingClientRect();
+      const pageRect=root.getBoundingClientRect();
       for (const rect of rects) {
         const mark=doc.createElement('span');
         mark.style.left=(rect.left-pageRect.left)+'px';
