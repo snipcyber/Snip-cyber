@@ -206,18 +206,32 @@
     } catch (error) { console.debug('[Snip PDF] single-range highlight unavailable', error); return false; }
   }
 
-  // True only when PDF.js has actually painted a selected highlight span on `page`.
-  async function highlightRendered(app, page, phrase = '', fallbackPhrase = '', timeoutMs = 3000) {
+  // Confirm a visible PDF highlight. PDF.js's find controller can report a
+  // match before it paints .highlight.selected spans (and some text-layer
+  // layouts never expose those spans reliably). In that case, paint the
+  // verified phrase directly with the CSS Custom Highlight API.
+  async function highlightRendered(app, page, phrase = '', fallbackPhrase = '', timeoutMs = 6000) {
     const started = Date.now();
+    let directAttempted = false;
     while (Date.now() - started < timeoutMs) {
       try {
         const view = app.pdfViewer.getPageView(page - 1);
-        const spans = view?.textLayer?.div?.querySelectorAll('.highlight.selected');
-        if (spans && spans.length > 0) {
-          if (phrase && !applySinglePdfHighlight(app, page, phrase) && fallbackPhrase) applySinglePdfHighlight(app, page, fallbackPhrase);
-          return true;
+        const root = view?.textLayer?.div;
+        const spans = root?.querySelectorAll('.highlight.selected');
+        if (spans && spans.length > 0) return true;
+
+        // The page and phrase have already been matched against PDF.js's
+        // extracted page text. Do not depend on PDF.js's separate find-span
+        // rendering step to make that verified match visible.
+        if (!directAttempted && root && root.childElementCount > 0) {
+          directAttempted = true;
+          if (phrase && applySinglePdfHighlight(app, page, phrase)) return true;
+          if (fallbackPhrase && fallbackPhrase !== phrase &&
+              applySinglePdfHighlight(app, page, fallbackPhrase)) return true;
         }
-      } catch (_) {}
+      } catch (error) {
+        console.debug('[Snip PDF] highlight verification retry', error);
+      }
       await delay(100);
     }
     return false;
