@@ -165,7 +165,27 @@
     let node, previousNode = null, pending = null;
     while ((node = walker.nextNode())) {
       const value = node.nodeValue || '';
-      if (previousNode && previousNode.parentElement !== node.parentElement && chars.length && !/\s/.test(chars[chars.length - 1].char) && !/^\s/.test(value)) chars.push({ char: ' ', node, offset: 0 });
+      if (previousNode && previousNode.parentElement !== node.parentElement && chars.length &&
+          !/\s/.test(chars[chars.length - 1].char) && !/^\s/.test(value)) {
+        // PDF.js positions each text item in its own span. Add a synthetic word
+        // boundary only when the spans are visually separated (or on different
+        // baselines); adjacent spans can be fragments of the same word.
+        const previousRect = previousNode.parentElement?.getBoundingClientRect?.();
+        const currentRect = node.parentElement?.getBoundingClientRect?.();
+        if (previousRect && currentRect) {
+          const previousMidY = (previousRect.top + previousRect.bottom) / 2;
+          const currentMidY = (currentRect.top + currentRect.bottom) / 2;
+          const sameLine = Math.abs(currentMidY - previousMidY) <=
+            Math.max(2, Math.max(previousRect.height, currentRect.height) * 0.45);
+          const rtl = getComputedStyle(node.parentElement).direction === 'rtl';
+          const gap = rtl ? previousRect.left - currentRect.right : currentRect.left - previousRect.right;
+          if (!sameLine || gap > Math.max(0.75, Math.min(2.5, currentRect.height * 0.12))) {
+            chars.push({ char: ' ', node, offset: 0 });
+          }
+        } else {
+          chars.push({ char: ' ', node, offset: 0 });
+        }
+      }
       for (let i = 0; i < value.length; i++) {
         const ch = value[i];
         if (/\s/.test(ch)) { if (chars.length && !pending) pending = { node, offset: i }; continue; }
