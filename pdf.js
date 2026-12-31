@@ -141,7 +141,24 @@
   function applySinglePdfHighlight(app, page, phrase) {
     const root = app.pdfViewer.getPageView(page - 1)?.textLayer?.div;
     const doc = root?.ownerDocument, win = doc?.defaultView;
-    if (!root || !win?.CSS?.highlights || typeof win.Highlight !== 'function' || !phrase) return false;
+    if (!root || !doc || !phrase) return false;
+
+    // PDF.js owns the actual selected-match spans. Set its theme variables and
+    // fallback rules in the viewer document itself; styling only the outer Snip
+    // window cannot override the cross-origin PDF.js iframe stylesheet.
+    doc.documentElement.style.setProperty('--highlight-bg-color', 'rgba(150,140,255,.24)');
+    doc.documentElement.style.setProperty('--highlight-selected-bg-color', 'rgba(150,140,255,.42)');
+    let style = doc.getElementById('snip-pdf-evidence-style');
+    if (!style) {
+      style = doc.createElement('style');
+      style.id = 'snip-pdf-evidence-style';
+      style.textContent = '.textLayer .highlight{background-color:rgba(150,140,255,.24)!important}.textLayer .highlight.selected{background-color:rgba(150,140,255,.42)!important;color:inherit!important}::highlight(snip-pdf-evidence){background-color:rgba(150,140,255,.42);color:inherit;text-decoration:underline rgba(92,78,196,.55) 2px;text-underline-offset:2px}';
+      (doc.head || doc.documentElement).appendChild(style);
+    }
+
+    // Keep PDF.js's own selected spans as a reliable fallback on browsers
+    // without the CSS Custom Highlight API.
+    if (!win?.CSS?.highlights || typeof win.Highlight !== 'function') return false;
     const norm = value => String(value || '').normalize('NFKC')
       .replace(/[\u00ad\u200b\ufeff]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
     const chars = [], walker = doc.createTreeWalker(root, win.NodeFilter.SHOW_TEXT);
@@ -165,12 +182,6 @@
       const range = doc.createRange();
       range.setStart(first.node, first.offset); range.setEnd(last.node, last.offset + 1);
       win.CSS.highlights.set('snip-pdf-evidence', new win.Highlight(range));
-      let style = doc.getElementById('snip-pdf-evidence-style');
-      if (!style) {
-        style = doc.createElement('style'); style.id = 'snip-pdf-evidence-style';
-        style.textContent = '::highlight(snip-pdf-evidence){background-color:rgba(150,140,255,.42);color:inherit;text-decoration:underline rgba(92,78,196,.55) 2px;text-underline-offset:2px}.textLayer .highlight.selected{background-color:rgba(150,140,255,.42)!important;color:inherit!important}';
-        (doc.head || doc.documentElement).appendChild(style);
-      }
       return true;
     } catch (error) { console.debug('[Snip PDF] single-range highlight unavailable', error); return false; }
   }
