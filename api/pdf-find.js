@@ -346,6 +346,18 @@ export default async function handler(req, res, { fetchImpl = undiciFetch } = {}
       const extractedRows = pageItems
         ? extractFinancialRowsFromItems(pageItems, page, financialRows.length)
         : extractFinancialRows(pageText, page, financialRows.length);
+
+      // Continued statements may omit their date header on later pages. Carry
+      // forward only a verified year-bearing header from the same statement.
+      const section = extractedRows[0]?.section;
+      const priorContext = section ? [...financialRows].reverse().find(row =>
+        row.section === section && /\\b20\\d{2}\\b/.test(row.periodContext || "")
+      )?.periodContext : null;
+      for (const row of extractedRows) {
+        if (!/\\b20\\d{2}\\b/.test(row.periodContext || "") && priorContext) {
+          row.periodContext = priorContext;
+        }
+      }
       financialRows.push(...extractedRows);
       const pageBlocks = toBlocks(pageText, page);
       const pageBlockStart = blocks.length;
