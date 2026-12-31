@@ -23,6 +23,14 @@ test("PDF text-range matching preserves word boundaries and renders positioned m
   assert.match(pdf, /range\.setEnd\(last\.node,last\.offset\+last\.length\)/);
 });
 
+test("large PDF indexes are prewarmed without blocking the viewer and use bounded parallel extraction", () => {
+  assert.match(pdf, /const concurrency = Math\.min\(3, total\)/);
+  assert.match(pdf, /Promise\.all\(Array\.from\(\{ length: concurrency \}, \(\) => worker\(\)\)\)/);
+  assert.match(pdf, /Warm the reusable local text index after the first render/);
+  assert.match(pdf, /setTimeout\(\(\) => \{/);
+  assert.match(pdf, /buildPdfIndex\(app\)\.catch/);
+});
+
 test("PDF.js iframe uses Snip teal for normal and selected matches", () => {
   assert.match(viewerCss, /--highlight-bg-color:\s*rgba\(0,\s*184,\s*208,\s*0\.30\)/);
   assert.match(viewerCss, /--highlight-selected-bg-color:\s*rgba\(0,\s*184,\s*208,\s*0\.42\)/);
