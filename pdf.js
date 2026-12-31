@@ -328,7 +328,7 @@
       marker = document.createElement('div');
       marker.className = 'snip-ocr-page-highlight';
       marker.setAttribute('aria-label', 'OCR evidence found on this scanned PDF page');
-      marker.style.cssText = 'position:absolute;inset:0;z-index:8;pointer-events:none;box-sizing:border-box;border:4px solid rgba(92,78,196,.82);background:rgba(150,140,255,.16);outline:2px solid rgba(255,255,255,.85);outline-offset:-7px;';
+      marker.style.cssText = 'position:absolute;inset:0;z-index:8;pointer-events:none;box-sizing:border-box;border:4px solid rgba(0,143,163,.82);background:rgba(0,184,208,.18);outline:2px solid rgba(255,255,255,.85);outline-offset:-7px;';
       pageDiv.appendChild(marker);
     }
     app.pdfViewer.currentPageNumber = page;
