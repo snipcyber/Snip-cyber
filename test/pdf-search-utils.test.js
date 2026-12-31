@@ -493,3 +493,25 @@ test("liquidity extraction respects the requested date and fails closed on incom
     null
   );
 });
+
+test("reconstructs a financial table row when its numeric cells wrap onto the next PDF line", () => {
+  const rows = extractFinancialRows([
+    "CONSOLIDATED STATEMENT OF FINANCIAL POSITION",
+    "As at",
+    "28 March 2026",
+    "As at",
+    "29 March 2025",
+    "£m",
+    "Cash and cash equivalents",
+    "17 997.2 864.5"
+  ].join("\n"), 116);
+
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].text, "Cash and cash equivalents 17 997.2 864.5");
+  const result = selectPrimaryFinancialEvidence(
+    "What were cash and cash equivalents for FY2025?", rows
+  );
+  assert.equal(result?.answer, "£864.5m");
+  assert.equal(result?.period, "29 March 2025");
+});
+
