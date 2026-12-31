@@ -553,9 +553,9 @@
         box-decoration-break: clone !important;
       }
       ::highlight(snip-evidence) {
-        background-color: rgba(150, 140, 255, .42);
+        background-color: rgba(0, 184, 208, .34);
         color: inherit;
-        text-decoration: underline rgba(92, 78, 196, .55) 2px;
+        text-decoration: underline rgba(0, 143, 163, .55) 2px;
         text-underline-offset: 2px;
       }
     `;
