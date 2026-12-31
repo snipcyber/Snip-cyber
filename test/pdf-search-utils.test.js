@@ -273,6 +273,7 @@ test("aligns compact day-month-year PDF table headers with numeric cells by colu
   const items = [];
   const add = (str, x, y, width = str.length * 5) => items.push({ str, width, transform: [1, 0, 0, 1, x, y] });
   add("CONSOLIDATED STATEMENT OF FINANCIAL POSITION", 50, 700, 260);
+  add("£m", 50, 650, 10);
   add("28 Mar 26", 250, 650, 50);
   add("29 Mar 25", 350, 650, 50);
   add("Cash and cash equivalents", 50, 600, 170);
