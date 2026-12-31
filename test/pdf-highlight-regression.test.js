@@ -8,13 +8,18 @@ const web = read("../content.js");
 const css = read("../content.css");
 const pdfHtml = read("../pdf.html");
 const background = read("../background.js");
+const viewerCss = read("../web/viewer.css");
 
 test("PDF text-layer render events cannot bypass the DOM readiness check", () => {
   assert.match(pdf, /const onRendered = evt => \{ if \(evt\?\.pageNumber === page && isReady\(\)\) finish\(true\); \};/);
 });
 
-test("PDF.js native selected matches remain visibly highlighted as a fallback", () => {
+test("PDF.js iframe uses the soft purple palette for both normal and selected matches", () => {
+  assert.match(viewerCss, /--highlight-bg-color:\s*rgba\(150,\s*140,\s*255,\s*0\.24\)/);
+  assert.match(viewerCss, /--highlight-selected-bg-color:\s*rgba\(150,\s*140,\s*255,\s*0\.42\)/);
+  assert.doesNotMatch(viewerCss, /--highlight-(?:selected-)?bg-color:\s*rgba\(255,\s*255,\s*0/);
   assert.match(pdf, /\.textLayer \.highlight\.selected\{background-color:rgba\(150,140,255,\.42\)!important;color:inherit!important\}/);
+  assert.match(pdf, /doc\.documentElement\.style\.setProperty\('--highlight-selected-bg-color', 'rgba\(150,140,255,\.42\)'\)/);
   assert.match(pdf, /::highlight\(snip-pdf-evidence\)\{background-color:rgba\(150,140,255,\.42\)/);
 });
 
