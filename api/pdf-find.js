@@ -334,7 +334,6 @@ export default async function handler(req, res, { fetchImpl = undiciFetch } = {}
     const blocks = [];
     const liquiditySearchBlocks = [];
     const financialRows = [];
-    const pagesWithoutText = [];
     const pageExtractedText = new Map();
     let index = 0;
     let pageCount = Number(parsed.numpages || 0);
@@ -349,7 +348,6 @@ export default async function handler(req, res, { fetchImpl = undiciFetch } = {}
         : extractFinancialRows(pageText, page, financialRows.length);
       financialRows.push(...extractedRows);
       const pageBlocks = toBlocks(pageText, page);
-      if (!pageBlocks.length) pagesWithoutText.push(page);
       const pageBlockStart = blocks.length;
       for (const item of pageBlocks) {
         blocks.push({ id: `pdf-${page}-${index}`, index: index++, text: item.text, section: `PDF page ${page}`, page });
