@@ -369,11 +369,11 @@ export default async function handler(req, res, { fetchImpl = undiciFetch } = {}
       // caption, legend, axis labels, and nearby numeric labels as one
       // page-scoped retrieval passage. This complements ordinary paragraph
       // blocks without pretending to interpret an image-only chart.
-      const chartQuestion = /\\b(?:chart|graph|figure|plot|visual|trend)\\b/i.test(question);
-      const chartPage = /\\b(?:figure|fig\\.?|chart|graph|plot)\\b/i.test(pageText) &&
-        /(?:\\d|%|£|€|\\$)/.test(pageText);
+      const chartQuestion = /\b(?:chart|graph|figure|plot|visual|trend)\b/i.test(question);
+      const chartPage = /\b(?:figure|fig\.?|chart|graph|plot)\b/i.test(pageText) &&
+        /(?:\d|%|£|€|\$)/.test(pageText);
       if (chartQuestion && chartPage) {
-        const chartText = pageText.replace(/\\s+/g, " ").trim().slice(0, 10000);
+        const chartText = pageText.replace(/\s+/g, " ").trim().slice(0, 10000);
         if (chartText.length >= 80) {
           blocks.push({
             id: `pdf-${page}-chart`,
