@@ -170,6 +170,28 @@ export function toBlocks(text, page) {
   return parts.map(text => ({ text, page }));
 }
 
+// OCR pages that contain only fragments of selectable text as well as fully
+// scanned pages. Some scans contain a tiny footer or page number, which makes
+// a simple "zero extracted characters" check miss the actual page content.
+export function pagesNeedingOcr(pageTexts) {
+  const candidates = [];
+  for (const [page, value] of pageTexts instanceof Map ? pageTexts : []) {
+    const text = String(value || "").replace(/\\s+/g, " ").trim();
+    const words = text.match(/[\\p{L}\\p{N}]{2,}/gu) || [];
+    if (text.length < 100 && words.length < 18) candidates.push(page);
+  }
+  return candidates;
+}
+
+export function shouldUseOcrText(existingText, ocrText) {
+  const existing = String(existingText || "").trim();
+  const scanned = String(ocrText || "").trim();
+  const words = scanned.match(/[\\p{L}\\p{N}]{2,}/gu) || [];
+  return scanned.length >= 80 &&
+    words.length >= 12 &&
+    scanned.length >= Math.max(80, existing.length * 1.8);
+}
+
 export async function extractScannedPdfPages(bytes, signal) {
   const apiKey = String(process.env.SNIP_OCR_SPACE_API_KEY || "").trim();
   if (!apiKey) return null;
@@ -313,11 +335,13 @@ export default async function handler(req, res, { fetchImpl = undiciFetch } = {}
     const liquiditySearchBlocks = [];
     const financialRows = [];
     const pagesWithoutText = [];
+    const pageExtractedText = new Map();
     let index = 0;
     let pageCount = Number(parsed.numpages || 0);
     for (let i = 1; i < split.length; i += 2) {
       const page = Number(split[i]);
       const pageText = split[i + 1] || "";
+      pageExtractedText.set(page, pageText);
       pageCount = Math.max(pageCount, page);
       const pageItems = pageLayouts.get(page);
       const extractedRows = pageItems
@@ -353,14 +377,15 @@ export default async function handler(req, res, { fetchImpl = undiciFetch } = {}
         }
       }
     }
-    if (pagesWithoutText.length && process.env.SNIP_OCR_SPACE_API_KEY) {
+    const ocrCandidates = pagesNeedingOcr(pageExtractedText);
+    if (ocrCandidates.length && process.env.SNIP_OCR_SPACE_API_KEY) {
       try {
         const ocrPages = await withAbort(extractScannedPdfPages(bytes, controller.signal), controller.signal);
         if (ocrPages) {
           pageCount = Math.max(pageCount, ocrPages.length);
-          const missing = new Set(pagesWithoutText);
+          const candidates = new Set(ocrCandidates);
           for (const { page, text } of ocrPages) {
-            if (!missing.has(page)) continue;
+            if (!candidates.has(page) || !shouldUseOcrText(pageExtractedText.get(page), text)) continue;
             for (const item of toBlocks(text, page)) {
               const ocrBlock = {
                 id: `pdf-${page}-${index}`,
