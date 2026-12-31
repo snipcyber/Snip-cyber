@@ -177,7 +177,7 @@
           const currentMidY = (currentRect.top + currentRect.bottom) / 2;
           const sameLine = Math.abs(currentMidY - previousMidY) <=
             Math.max(2, Math.max(previousRect.height, currentRect.height) * 0.45);
-          const rtl = getComputedStyle(node.parentElement).direction === 'rtl';
+          const rtl = win.getComputedStyle(node.parentElement).direction === 'rtl';
           const gap = rtl ? previousRect.left - currentRect.right : currentRect.left - previousRect.right;
           if (!sameLine || gap > Math.max(0.75, Math.min(2.5, currentRect.height * 0.12))) {
             chars.push({ char: ' ', node, offset: 0 });
