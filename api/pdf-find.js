@@ -365,6 +365,27 @@ export default async function handler(req, res, { fetchImpl = undiciFetch } = {}
         blocks.push({ id: `pdf-${page}-${index}`, index: index++, text: item.text, section: `PDF page ${page}`, page });
       }
 
+      // When the question targets a chart or figure, preserve the page's
+      // caption, legend, axis labels, and nearby numeric labels as one
+      // page-scoped retrieval passage. This complements ordinary paragraph
+      // blocks without pretending to interpret an image-only chart.
+      const chartQuestion = /\\b(?:chart|graph|figure|plot|visual|trend)\\b/i.test(question);
+      const chartPage = /\\b(?:figure|fig\\.?|chart|graph|plot)\\b/i.test(pageText) &&
+        /(?:\\d|%|£|€|\\$)/.test(pageText);
+      if (chartQuestion && chartPage) {
+        const chartText = pageText.replace(/\\s+/g, " ").trim().slice(0, 10000);
+        if (chartText.length >= 80) {
+          blocks.push({
+            id: `pdf-${page}-chart`,
+            index: index++,
+            text: chartText,
+            section: `PDF chart and figure page ${page}`,
+            page,
+            kind: "chart"
+          });
+        }
+      }
+
       // Liquidity disclosures can sit in one column beside an unrelated table.
       // Build a column-ordered search passage from PDF coordinates so rows from
       // the neighbouring column cannot split "undrawn committed" apart.
