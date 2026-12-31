@@ -268,6 +268,26 @@ test("maps interleaved M&S 2026 statement headers to the correct cash values", (
   );
 });
 
+
+test("aligns compact day-month-year PDF table headers with numeric cells by column", () => {
+  const items = [];
+  const add = (str, x, y, width = str.length * 5) => items.push({ str, width, transform: [1, 0, 0, 1, x, y] });
+  add("CONSOLIDATED STATEMENT OF FINANCIAL POSITION", 50, 700, 260);
+  add("28 Mar 26", 250, 650, 50);
+  add("29 Mar 25", 350, 650, 50);
+  add("Cash and cash equivalents", 50, 600, 170);
+  add("997.2", 250, 600, 30);
+  add("864.5", 350, 600, 30);
+
+  const rows = extractFinancialRowsFromItems(items, 116);
+  assert.equal(rows.length, 1);
+  assert.deepEqual(rows[0].coordinatePeriods, ["28 March 2026", "29 March 2025"]);
+  assert.deepEqual(rows[0].coordinateValues, ["997.2", "864.5"]);
+  const result = selectPrimaryFinancialEvidence("What were cash and cash equivalents for FY2025?", rows);
+  assert.equal(result?.answer, "£864.5m");
+  assert.equal(result?.period, "29 March 2025");
+});
+
 test("extracts M&S Group net debt for FY2026 and FY2025 without using the Change column", () => {
   const rows = extractFinancialRows([
     "FINANCIAL REVIEW",
