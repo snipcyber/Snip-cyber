@@ -354,7 +354,7 @@ export default async function handler(req, res, { fetchImpl = undiciFetch } = {}
         row.section === section && /\b20\d{2}\b/.test(row.periodContext || "")
       )?.periodContext : null;
       for (const row of extractedRows) {
-        if (!/\\b20\\d{2}\\b/.test(row.periodContext || "") && priorContext) {
+        if (!/\b20\d{2}\b/.test(row.periodContext || "") && priorContext) {
           row.periodContext = priorContext;
         }
       }
