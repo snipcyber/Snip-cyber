@@ -35,7 +35,7 @@ test("PDF client timeout exceeds the 120-second backend extraction timeout", () 
   const backendTimeout = Number(pdfApi.match(/const DEFAULT_TIMEOUT_MS = (\d+);/)?.[1]);
   const pdfBlock = background.slice(
     background.indexOf("if (message?.type === 'SNIP_BACKEND_PDF_FIND')"),
-    background.indexOf("if (message?.type === 'SNIP_BACKEND_PDF_SUMMARY')")
+    background.indexOf("if (message?.type === 'SNIP_USAGE_RESERVE')")
   );
   const clientTimeout = Number(pdfBlock.match(/AbortSignal\.timeout\((\d+)\)/)?.[1]);
 
@@ -43,17 +43,17 @@ test("PDF client timeout exceeds the 120-second backend extraction timeout", () 
   assert.ok(clientTimeout >= backendTimeout + 10000, "PDF client must allow extraction timeout plus response overhead");
 });
 
-test("PDF viewer waits long enough for PDF search and summary requests", () => {
+test("PDF viewer allows the PDF search request to finish", () => {
   const sendBlock = pdfViewer.slice(
     pdfViewer.indexOf("function send(message)"),
     pdfViewer.indexOf("function usageText(x)")
   );
   const timeouts = sendBlock.match(
-    /const timeoutMs = message\?\.type === 'SNIP_BACKEND_PDF_FIND'\s*\? (\d+)\s*:\s*message\?\.type === 'SNIP_BACKEND_PDF_SUMMARY'\s*\? (\d+)\s*:\s*(\d+);/
+    /const timeoutMs = message\?\.type === 'SNIP_BACKEND_PDF_FIND' \? (\d+) : (\d+);/
   );
 
   assert.ok(timeouts, "PDF message timeout must be selected by request type");
   assert.equal(Number(timeouts[1]), 140000);
-  assert.equal(Number(timeouts[2]), 70000);
-  assert.equal(Number(timeouts[3]), 16000);
+  assert.equal(Number(timeouts[2]), 16000);
+  assert.doesNotMatch(sendBlock, /SNIP_BACKEND_PDF_SUMMARY/);
 });

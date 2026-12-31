@@ -404,27 +404,6 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         sendResponse(response.ok ? { ok: true, data } : { ok: false, error: data.error || 'PDF search failed.' });
         return;
       }
-      if (message?.type === 'SNIP_BACKEND_PDF_SUMMARY') {
-        const { session, apiKey } = await getSnipRequestIdentity();
-        if (!message.reservationId) {
-          sendResponse({ ok: false, error: 'Usage reservation required.' });
-          return;
-        }
-        const response = await fetch(`${globalThis.SNIP_CONFIG.apiOrigin}/api/summary`, {
-          method: 'POST',
-          headers: {
-            ...PREVIEW_API_HEADERS,
-            'Content-Type': 'application/json',
-            "X-Snip-ExtensionPay-Key": apiKey,
-            ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {})
-          },
-          body: JSON.stringify({ url: message.url, reservation_id: message.reservationId }),
-          signal: AbortSignal.timeout(60000)
-        });
-        const data = await response.json().catch(() => ({}));
-        sendResponse(response.ok ? { ok: true, data } : { ok: false, error: data.error || 'Executive Brief failed.' });
-        return;
-      }
       if (message?.type === 'SNIP_USAGE_RESERVE') {
         sendResponse({ ok: true, ...(await usageRequest("reserve")) });
         return;

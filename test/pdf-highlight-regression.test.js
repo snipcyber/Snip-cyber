@@ -1,0 +1,34 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import test from "node:test";
+
+const read = path => fs.readFileSync(new URL(path, import.meta.url), "utf8");
+const pdf = read("../pdf.js");
+const web = read("../content.js");
+const css = read("../content.css");
+const pdfHtml = read("../pdf.html");
+const background = read("../background.js");
+
+test("PDF text-layer render events cannot bypass the DOM readiness check", () => {
+  assert.match(pdf, /const onRendered = evt => \{ if \(evt\?\.pageNumber === page && isReady\(\)\) finish\(true\); \};/);
+});
+
+test("PDF.js native selected matches remain visibly highlighted as a fallback", () => {
+  assert.match(pdf, /\.textLayer \.highlight\.selected\{background-color:rgba\(150,140,255,\.42\)!important;color:inherit!important\}/);
+  assert.match(pdf, /::highlight\(snip-pdf-evidence\)\{background-color:rgba\(150,140,255,\.42\)/);
+});
+
+test("web and PDF evidence use the same soft purple palette", () => {
+  assert.match(web, /rgba\(150,140,255,\.36\)/);
+  assert.match(web, /rgba\(150, 140, 255, \.42\)/);
+  assert.match(css, /rgba\(150,140,255,\.36\)/);
+  assert.match(pdf, /rgba\(150,140,255,\.42\)/);
+  assert.doesNotMatch(web, /rgba\(255,\s*255,\s*0/);
+  assert.doesNotMatch(pdf, /rgba\(255,\s*225,\s*0/);
+});
+
+test("Executive Brief is removed from the PDF product and message handler", () => {
+  assert.doesNotMatch(pdfHtml, /Executive Brief|brief-panel|brief-output/);
+  assert.doesNotMatch(pdf, /createExecutiveBrief|SNIP_BACKEND_PDF_SUMMARY/);
+  assert.doesNotMatch(background, /SNIP_BACKEND_PDF_SUMMARY|\/api\/summary/);
+});
