@@ -125,7 +125,7 @@
         app.eventBus.off('textlayerrendered', onRendered);
         resolve(value);
       };
-      const onRendered = evt => { if (evt?.pageNumber === page) finish(true); };
+      const onRendered = evt => { if (evt?.pageNumber === page && isReady()) finish(true); };
       const timer = setTimeout(() => finish(isReady()), timeoutMs);
       const poll = setInterval(() => { if (isReady()) finish(true); }, 200);
       app.eventBus.on('textlayerrendered', onRendered);
@@ -168,7 +168,7 @@
       let style = doc.getElementById('snip-pdf-evidence-style');
       if (!style) {
         style = doc.createElement('style'); style.id = 'snip-pdf-evidence-style';
-        style.textContent = '::highlight(snip-pdf-evidence){background-color:rgba(255,225,0,.34);color:inherit;text-decoration:underline rgba(210,160,0,.55) 2px;text-underline-offset:2px}.textLayer .highlight.selected{background-color:transparent!important;color:inherit!important}';
+        style.textContent = '::highlight(snip-pdf-evidence){background-color:rgba(150,140,255,.42);color:inherit;text-decoration:underline rgba(92,78,196,.55) 2px;text-underline-offset:2px}.textLayer .highlight.selected{background-color:rgba(150,140,255,.42)!important;color:inherit!important}';
         (doc.head || doc.documentElement).appendChild(style);
       }
       return true;
@@ -260,7 +260,7 @@
       marker = document.createElement('div');
       marker.className = 'snip-ocr-page-highlight';
       marker.setAttribute('aria-label', 'OCR evidence found on this scanned PDF page');
-      marker.style.cssText = 'position:absolute;inset:0;z-index:8;pointer-events:none;box-sizing:border-box;border:4px solid rgba(220,165,0,.9);background:rgba(255,225,0,.10);outline:2px solid rgba(255,255,255,.85);outline-offset:-7px;';
+      marker.style.cssText = 'position:absolute;inset:0;z-index:8;pointer-events:none;box-sizing:border-box;border:4px solid rgba(92,78,196,.82);background:rgba(150,140,255,.16);outline:2px solid rgba(255,255,255,.85);outline-offset:-7px;';
       pageDiv.appendChild(marker);
     }
     app.pdfViewer.currentPageNumber = page;
@@ -793,11 +793,7 @@
         clearTimeout(timeoutId);
         resolve(value);
       };
-      const timeoutMs = message?.type === 'SNIP_BACKEND_PDF_FIND'
-        ? 140000
-        : message?.type === 'SNIP_BACKEND_PDF_SUMMARY'
-          ? 70000
-          : 16000;
+      const timeoutMs = message?.type === 'SNIP_BACKEND_PDF_FIND' ? 140000 : 16000;
       const timeoutId = setTimeout(() => finish({
         ok: false,
         error: 'Snip did not receive a response. Please try again.'
@@ -1180,7 +1176,6 @@
   $('share-snip').onclick=shareSnipWithFriends;
   $('evidence-prev').onclick=()=>navigatePdfEvidence(-1);
   $('evidence-next').onclick=()=>navigatePdfEvidence(1);
-  $('brief').onclick=createExecutiveBrief;
   $('find').onclick=search;$('question').addEventListener('keydown',e=>{if(e.key==='Enter')search();if(e.key==='Escape')window.close()});$('close').onclick=()=>window.close();
   $('login').onclick=()=>openAuth('login');$('signup').onclick=()=>openAuth('signup');$('auth-submit').onclick=submitAuth;$('auth-cancel').onclick=()=>{$('auth').hidden=true};$('logout').onclick=async()=>{const r=await send({type:'SNIP_AUTH_LOGOUT'});await refresh();$('status').textContent=r?.ok?'Logged out.':'Logged out locally; remote sign-out could not be confirmed.'};
   $('pricing').onclick=async()=>{await refresh();$('upgrade').hidden=false;};
@@ -1193,37 +1188,6 @@
     $('status').textContent='Free plan selected · 10 searches per day. No payment required.';
   };
   let paymentCheckInProgress = false;
-  async function createExecutiveBrief() {
-    const button = $("brief"), panel = $("brief-panel"), output = $("brief-output");
-    if (!pdfUrl || !button || button.disabled) return;
-    button.disabled = true;
-    button.textContent = "Preparing…";
-    $("status").textContent = "Reading the PDF and preparing its Executive Brief…";
-    let reservationId = null;
-    try {
-      const reservation = await send({ type: "SNIP_USAGE_RESERVE" });
-      if (!reservation?.ok || !reservation.reservation_id)
-        throw new Error(reservation?.error || "Sign in to reserve a Snip search.");
-      reservationId = reservation.reservation_id;
-      const result = await send({ type: "SNIP_BACKEND_PDF_SUMMARY", url: pdfUrl, reservationId });
-      if (!result?.ok || !result.data?.brief)
-        throw new Error(result?.error || "Could not create the Executive Brief.");
-      const data = result.data;
-      const consumed = await send({ type: "SNIP_USAGE_COMMIT", reservationId });
-      if (!consumed?.ok || consumed.consumed === false) throw new Error(consumed?.error || "Could not confirm usage.");
-      $("usage").textContent = usageText(consumed);
-      output.textContent = data.brief;
-      panel.hidden = false;
-      $("status").textContent = `Executive Brief ready · ${data.pagesUsed || data.pageCount || 0} pages analyzed.`;
-      button.textContent = "Refresh Executive Brief";
-    } catch (error) {
-      if (reservationId) await send({ type: "SNIP_USAGE_RELEASE", reservationId }).catch(() => {});
-      $("status").textContent = error?.message || "Could not create the Executive Brief.";
-    } finally {
-      button.disabled = false;
-    }
-  }
-
   async function choosePaidPlan(plan) {
     if (paymentCheckInProgress) return;
     paymentCheckInProgress = true;
