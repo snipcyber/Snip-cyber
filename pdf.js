@@ -475,17 +475,34 @@
     const task = (async () => {
       const total = Number(app?.pdfDocument?.numPages) || 0;
       if (!total) throw new Error('The PDF has no readable pages.');
+
+      // PDF.js page text extraction is independent per page. A small worker
+      // pool makes large reports substantially faster without flooding memory,
+      // IndexedDB, or the PDF.js worker with hundreds of simultaneous tasks.
+      const concurrency = Math.min(3, total);
+      let nextPage = 1;
       let indexed = 0;
-      for (let page = 1; page <= total; page++) {
-        await getPageSearchText(app, page);
-        indexed++;
-        if (page === 1 || page === total || page % 10 === 0) {
-          diag('pdf-index-progress', { indexed, total });
+      const worker = async () => {
+        while (true) {
+          const page = nextPage++;
+          if (page > total) return;
+          await getPageSearchText(app, page);
+          indexed++;
+          if (page === 1 || page === total || page % 10 === 0) {
+            diag('pdf-index-progress', { indexed, total, concurrency });
+          }
+          // Yield periodically so rendering, scrolling, and user input stay
+          // responsive while a large document is being indexed.
+          if (page % 4 === 0) await delay(0);
         }
-      }
-      return { indexed, total };
+      };
+      await Promise.all(Array.from({ length: concurrency }, () => worker()));
+      return { indexed, total, concurrency };
     })();
     pdfIndexBuilds.set(app.pdfDocument, task);
+    task.catch(() => {
+      if (pdfIndexBuilds.get(app.pdfDocument) === task) pdfIndexBuilds.delete(app.pdfDocument);
+    });
     return task;
   }
 
@@ -1295,7 +1312,18 @@
   if(!pdfUrl){ $('status').textContent='No PDF was provided.'; }
   else {
     try{$('pdf-title').textContent=decodeURIComponent(new URL(pdfUrl).pathname.split('/').pop()||'PDF')}catch{$('pdf-title').textContent='PDF'}
-    if($('pdf-viewer')) startViewerLoad(false).then(() => restoreSavedHighlight()).catch(() => {});
+    if($('pdf-viewer')) startViewerLoad(false).then(app => {
+      restoreSavedHighlight();
+      // Warm the reusable local text index after the first render. This runs
+      // in the background: it never delays opening the PDF or the first search.
+      setTimeout(() => {
+        if (app?.pdfDocument && loadedPdfUrl === pdfUrl) {
+          buildPdfIndex(app).catch(error => diag('pdf-index-prewarm-failed', {
+            message: error?.message || String(error)
+          }));
+        }
+      }, 900);
+    }).catch(() => {});
   }
   refresh();
   // Keep entitlement and the visible plan cards synchronized without reopening the PDF window.
