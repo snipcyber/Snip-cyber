@@ -147,6 +147,10 @@
     const doc = root?.ownerDocument, win = doc?.defaultView;
     if (!root || !pageDiv || !doc || !phrase) return false;
 
+    // Remove any prior mark first: an old highlight must never make a new,
+    // unmatched query look successful.
+    pageDiv.querySelector(':scope > .snip-pdf-range-overlay')?.replaceChildren();
+
     const teal = 'rgba(0,184,208,.30)';
     doc.documentElement.style.setProperty('--highlight-bg-color', teal);
     doc.documentElement.style.setProperty('--highlight-selected-bg-color', 'rgba(0,184,208,.42)');
@@ -245,8 +249,6 @@
       try {
         const view=app.pdfViewer.getPageView(page-1);
         const root=view?.textLayer?.div;
-        const overlay=view?.div?.querySelector(':scope > .snip-pdf-range-overlay');
-        if (overlay?.childElementCount>0) return true;
         if (root?.childElementCount>0) {
           if (phrase && applySinglePdfHighlight(app,page,phrase)) return true;
           if (fallbackPhrase && fallbackPhrase!==phrase &&
