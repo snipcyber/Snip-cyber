@@ -18,7 +18,23 @@ function mockSupabase(url, options = {}) {
   return null;
 }
 
-const { default: pdfFindHandler, publicDnsLookup, createPublicDnsLookup, extractScannedPdfPages, toBlocks } = await import("../api/pdf-find.js");
+const { default: pdfFindHandler, publicDnsLookup, createPublicDnsLookup, extractScannedPdfPages, toBlocks, pagesNeedingOcr, shouldUseOcrText } = await import("../api/pdf-find.js");
+
+
+test("OCR candidate detection includes sparse mixed pages but skips pages with substantial selectable text", () => {
+  const pages = new Map([
+    [1, "Scanned report page number 1"],
+    [2, "A".repeat(140) + " " + "word ".repeat(20)],
+    [3, "Short visible fragment only"]
+  ]);
+  assert.deepEqual(pagesNeedingOcr(pages), [1, 3]);
+});
+
+test("OCR text is accepted only when it materially improves a sparse page", () => {
+  assert.equal(shouldUseOcrText("Page 1", "This is the complete scanned page content. ".repeat(5)), true);
+  assert.equal(shouldUseOcrText("Substantial selectable text ".repeat(12), "Short OCR text"), false);
+  assert.equal(shouldUseOcrText("", "Only a few words"), false);
+});
 
 test("PDF block extraction splits lowercase sentence starts and CJK punctuation", () => {
   const english = toBlocks(
