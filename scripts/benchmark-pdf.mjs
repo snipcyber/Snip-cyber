@@ -54,6 +54,9 @@ passageCount = splitIntoPassages(extractedText).length;
 const elapsedMs = performance.now() - started;
 const memoryAfter = process.memoryUsage();
 const sizeMb = stat.size / (1024 * 1024);
+const maxElapsedMs = Number(process.env.SNIP_BENCH_MAX_ELAPSED_MS || 15000);
+const maxRssMb = Number(process.env.SNIP_BENCH_MAX_RSS_MB || 512);
+const performanceBudgetPassed = elapsedMs <= maxElapsedMs && memoryAfter.rss / (1024 * 1024) <= maxRssMb;
 const result = {
   file: path.basename(filePath),
   sizeMb: Number(sizeMb.toFixed(2)),
@@ -65,6 +68,13 @@ const result = {
   pagesPerSecond: Number((pageCount / Math.max(elapsedMs / 1000, 0.001)).toFixed(2)),
   mbPerSecond: Number((sizeMb / Math.max(elapsedMs / 1000, 0.001)).toFixed(2)),
   heapDeltaMb: Number(((memoryAfter.heapUsed - memoryBefore.heapUsed) / (1024 * 1024)).toFixed(2)),
-  rssMb: Number((memoryAfter.rss / (1024 * 1024)).toFixed(2))
+  rssMb: Number((memoryAfter.rss / (1024 * 1024)).toFixed(2)),
+  maxElapsedMs,
+  maxRssMb,
+  performanceBudgetPassed
 };
 console.log("SNIP_PDF_BENCHMARK " + JSON.stringify(result));
+if (!performanceBudgetPassed) {
+  console.error(`PDF benchmark exceeded budget: elapsed ${elapsedMs.toFixed(1)}ms (max ${maxElapsedMs}ms), RSS ${(memoryAfter.rss / (1024 * 1024)).toFixed(2)}MB (max ${maxRssMb}MB).`);
+  process.exitCode = 1;
+}
