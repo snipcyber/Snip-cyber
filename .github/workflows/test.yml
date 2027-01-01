@@ -40,6 +40,8 @@ jobs:
       - name: Benchmark real M&S PDF extraction
         env:
           SNIP_BENCH_PDF_PATH: ${{ runner.temp }}/ms-fy2026-annual-report.pdf
+          SNIP_BENCH_MAX_ELAPSED_MS: "15000"
+          SNIP_BENCH_MAX_RSS_MB: "512"
         run: npm run benchmark:pdf
       - name: Validate isolated Preview extension build
         run: |
