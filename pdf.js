@@ -1274,8 +1274,8 @@
         pdfEvidenceItems = multiSearchEvidence.slice();
         pdfEvidenceIndex = pdfEvidenceItems.length - 1;
         $('answer-text').textContent = multiSearchEvidence.map((item, index) =>
-          (index + 1) + '. ' + item.title + ' · page ' + item.page + '\\n' + (item.answer || item.quote || item.text)
-        ).join('\\n\\n');
+          (index + 1) + '. ' + item.title + ' · page ' + item.page + '\n' + (item.answer || item.quote || item.text)
+        ).join('\n\n');
         $('answer-panel').hidden = false;
         $('status').textContent = 'Verified evidence in ' + multiSearchEvidence.length + ' document(s); each confirmed document uses one search.';
       } else {
