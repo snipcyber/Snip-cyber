@@ -369,6 +369,20 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         sendResponse({ ok: actualUrl === target.toString(), requestedUrl: target.toString(), actualUrl, activated: false });
         return;
       }
+      if (message?.type === 'SNIP_LIST_OPEN_PDFS') {
+        const tabs = await chrome.tabs.query({});
+        const documents = tabs
+          .filter(tab => Number.isInteger(tab.id) && isPdfUrl(tab.url))
+          .map(tab => ({
+            tabId: tab.id,
+            url: String(tab.url),
+            title: String(tab.title || 'PDF document').slice(0, 180),
+            active: tab.active === true
+          }))
+          .slice(0, 12);
+        sendResponse({ ok: true, documents });
+        return;
+      }
       if (message?.type === 'SNIP_GET_USAGE') {
         sendResponse({ ok: true, ...(await getUsage()) });
         return;
