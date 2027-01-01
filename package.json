@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "benchmark:pdf": "node scripts/benchmark-pdf.mjs"
   },
   "dependencies": {
     "openai": "^6.0.0",
