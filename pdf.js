@@ -6,6 +6,9 @@
   let authMode = 'login';
   let loadedPdfUrl = '';
   let viewerLoadPromise = null;
+  let multiSearchMode = false;
+  let multiSearchEvidence = [];
+  let multiSearchInProgress = false;
 
   // The viewer iframe is navigated exactly once per PDF (see init at the bottom).
   // Re-assigning iframe.src to the same document with only a different #page
@@ -1041,7 +1044,7 @@
   async function shareCurrentPdfEvidence() {
     const item = pdfEvidenceItems[pdfEvidenceIndex];
     if (!item || !pdfUrl) return;
-    const url = pdfUrl + '#page=' + item.page;
+    const url = (item.url || pdfUrl) + '#page=' + item.page;
     // Prefer the backend's verified answer or clean source quote. Raw PDF text
     // extraction can interleave table columns and split decimals (for example,
     // "997. 2"). In that case share the page locator, not a corrupted quotation.
@@ -1056,11 +1059,17 @@
     await sharePayload('Snip evidence', text, url, $('share-evidence'));
   }
   async function navigatePdfEvidence(direction) {
-    if (pdfEvidenceItems.length < 2) return;
+    if (!pdfEvidenceItems.length) return;
     const nextIndex = (pdfEvidenceIndex + direction + pdfEvidenceItems.length) % pdfEvidenceItems.length;
     const item = pdfEvidenceItems[nextIndex];
     $('status').textContent = 'Opening evidence ' + (nextIndex + 1) + ' of ' + pdfEvidenceItems.length + '…';
     try {
+      if (item.url && item.url !== pdfUrl) {
+        pdfUrl = item.url;
+        $('pdf-title').textContent = item.title || 'PDF';
+        startViewerLoad(true);
+        await viewerLoadPromise;
+      }
       const app = await ensurePdfViewer(item.page);
       // Evidence navigation only needs the reported page; avoid indexing the
       // entire document again when moving between already-ranked candidates.
@@ -1081,12 +1090,28 @@
     } catch (error) { $('status').textContent = 'Could not open this evidence: ' + (error && error.message || String(error)); }
   }
   let searchInProgress = false;
-  async function search() {
+  async function search(targetUrl = pdfUrl, sourceTitle = '') {
     const question=$('question').value.trim(); if(!question || searchInProgress) return;
     searchInProgress = true;
+    pdfUrl = targetUrl;
     if(!pdfUrl){$('status').textContent='Could not identify this PDF.';searchInProgress=false;return;}
-    $('find').disabled=true;$('status').textContent='Snip is searching the PDF…';
-    $('answer-text').textContent='';$('answer-panel').hidden=true;$('share-evidence').hidden=true;
+    $('find').disabled=true;
+    $('status').textContent='Snip is searching ' + (sourceTitle || 'the PDF') + '…';
+    if (!multiSearchMode) {
+      $('answer-text').textContent='';
+      $('answer-panel').hidden=true;
+      $('share-evidence').hidden=true;
+      pdfEvidenceItems = [];
+      pdfEvidenceIndex = 0;
+    }
+    try {
+      if (!viewerLoadPromise) startViewerLoad(false);
+      await viewerLoadPromise;
+      if (loadedPdfUrl !== pdfUrl) {
+        startViewerLoad(true);
+        await viewerLoadPromise;
+      }
+      if (sourceTitle) $('pdf-title').textContent = sourceTitle;
     diag('search-start', { question, pdfUrl });
     let reservationId = null;
     try {
@@ -1242,20 +1267,118 @@
         return;
       }
       $('usage').textContent=usageText(consumed);
-      $('answer-text').textContent = selected.answer || selected.quote || selected.text;
-      $('answer-panel').hidden = !$('answer-text').textContent.trim();
       await savePdfHighlight(app, selected.text, highlight.matchedPage || page, selected.quote || highlight.query, selected.ocr === true);
-      pdfEvidenceItems = candidates.slice(0, 8);
-      pdfEvidenceIndex = Math.max(0, pdfEvidenceItems.findIndex(candidate => candidate === selected));
-      if (!pdfEvidenceItems.length) pdfEvidenceItems = [selected];
+      const sourceName = sourceTitle || (() => { try { return decodeURIComponent(new URL(pdfUrl).pathname.split('/').pop() || 'PDF'); } catch { return 'PDF'; } })();
+      const selectedForUi = { ...selected, url: pdfUrl, title: sourceName };
+      if (multiSearchMode) {
+        multiSearchEvidence.push(selectedForUi);
+        pdfEvidenceItems = multiSearchEvidence.slice();
+        pdfEvidenceIndex = pdfEvidenceItems.length - 1;
+        $('answer-text').textContent = multiSearchEvidence.map((item, index) =>
+          (index + 1) + '. ' + item.title + ' · page ' + item.page + '\\n' + (item.answer || item.quote || item.text)
+        ).join('\\n\\n');
+        $('answer-panel').hidden = false;
+        $('status').textContent = 'Verified evidence in ' + multiSearchEvidence.length + ' document(s); each confirmed document uses one search.';
+      } else {
+        pdfEvidenceItems = candidates.slice(0, 8).map(candidate => ({ ...candidate, url: pdfUrl, title: sourceName }));
+        pdfEvidenceIndex = Math.max(0, pdfEvidenceItems.findIndex(candidate => candidate.page === selected.page && candidate.text === selected.text));
+        if (!pdfEvidenceItems.length) pdfEvidenceItems = [selectedForUi];
+        $('answer-text').textContent = selected.answer || selected.quote || selected.text;
+        $('answer-panel').hidden = !$('answer-text').textContent.trim();
+        $('status').textContent = selected.ocr === true ? 'Opened scanned page ' + page + ' and marked the page containing OCR evidence.' : 'Opened page ' + (highlight.matchedPage || page) + ' and highlighted evidence ' + (pdfEvidenceIndex + 1) + ' of ' + pdfEvidenceItems.length + '.';
+      }
       updatePdfEvidenceControls();
       $('share-evidence').hidden = false;
-      $('status').textContent = selected.ocr === true ? 'Opened scanned page ' + page + ' and marked the page containing OCR evidence.' : 'Opened page ' + (highlight.matchedPage || page) + ' and highlighted evidence ' + (pdfEvidenceIndex + 1) + ' of ' + pdfEvidenceItems.length + '.';
       diag('search-finished', { selectedPage: highlight.matchedPage || page, pageCount: data.pageCount, highlightFound: true, highlightQuery: highlight.query, highlightReason: null });
-    } catch(e){$('answer-text').textContent='';$('answer-panel').hidden=true;if(reservationId) await send({type:'SNIP_USAGE_RELEASE', reservationId}).catch(()=>{});diag('search-error', { message: e?.message || String(e) });$('status').textContent=e?.message||'Snip could not search this PDF.';}
+    } catch(e){
+      if (!multiSearchMode) { $('answer-text').textContent=''; $('answer-panel').hidden=true; }
+      if(reservationId) await send({type:'SNIP_USAGE_RELEASE', reservationId}).catch(()=>{});
+      diag('search-error', { message: e?.message || String(e) });
+      $('status').textContent=(sourceTitle ? sourceTitle + ': ' : '') + (e?.message||'Snip could not search this PDF.');
+    }
     finally { searchInProgress = false; $('find').disabled=false; }
   }
+  function titleFromPdfUrl(url) {
+    try { return decodeURIComponent(new URL(url).pathname.split('/').pop() || 'PDF document'); }
+    catch { return 'PDF document'; }
+  }
+  async function openMultiPdfDialog() {
+    if (multiSearchInProgress) return;
+    const result = await send({ type: 'SNIP_LIST_OPEN_PDFS' });
+    if (!result?.ok) { $('status').textContent = result?.error || 'Could not list open PDFs.'; return; }
+    const documents = Array.isArray(result.documents) ? result.documents : [];
+    const known = new Map(documents.map(doc => [doc.url, doc]));
+    if (pdfUrl && !known.has(pdfUrl)) known.set(pdfUrl, { url: pdfUrl, title: titleFromPdfUrl(pdfUrl), active: true, tabId: originalTabId });
+    const list = $('multi-pdf-list');
+    list.replaceChildren();
+    for (const doc of [...known.values()].slice(0, 12)) {
+      const label = document.createElement('label');
+      label.className = 'multi-pdf-option';
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.checked = true;
+      checkbox.value = doc.url;
+      checkbox.dataset.title = doc.title || titleFromPdfUrl(doc.url);
+      const copy = document.createElement('span');
+      copy.textContent = doc.title || titleFromPdfUrl(doc.url);
+      const detail = document.createElement('small');
+      detail.textContent = doc.active ? 'Current tab' : 'Open PDF tab';
+      copy.appendChild(detail);
+      label.append(checkbox, copy);
+      list.appendChild(label);
+    }
+    if (!known.size) {
+      const empty = document.createElement('p');
+      empty.textContent = 'No open PDF tabs were found.';
+      list.appendChild(empty);
+    }
+    $('multi-pdf-dialog').showModal();
+  }
+  async function runMultiPdfSearch() {
+    if (multiSearchInProgress) return;
+    const selected = [...$('multi-pdf-list').querySelectorAll('input[type="checkbox"]:checked')]
+      .map(input => ({ url: input.value, title: input.dataset.title || titleFromPdfUrl(input.value) }));
+    if (!selected.length) { $('status').textContent = 'Select at least one PDF.'; return; }
+    const question = $('question').value.trim();
+    if (!question) { $('status').textContent = 'Enter a question first.'; return; }
+    $('multi-pdf-dialog').close();
+    multiSearchInProgress = true;
+    multiSearchMode = true;
+    multiSearchEvidence = [];
+    pdfEvidenceItems = [];
+    pdfEvidenceIndex = 0;
+    $('share-evidence').hidden = true;
+    $('answer-text').textContent = '';
+    $('answer-panel').hidden = true;
+    $('find').disabled = true;
+    $('multi-find').disabled = true;
+    try {
+      for (let i = 0; i < selected.length; i += 1) {
+        $('status').textContent = 'Searching PDF ' + (i + 1) + ' of ' + selected.length + ': ' + selected[i].title;
+        await search(selected[i].url, selected[i].title);
+      }
+    } finally {
+      multiSearchMode = false;
+      multiSearchInProgress = false;
+      $('find').disabled = false;
+      $('multi-find').disabled = false;
+    }
+    pdfEvidenceItems = multiSearchEvidence.slice();
+    updatePdfEvidenceControls();
+    if (pdfEvidenceItems.length) {
+      pdfEvidenceIndex = pdfEvidenceItems.length - 1;
+      $('share-evidence').hidden = false;
+      await navigatePdfEvidence(1);
+      $('status').textContent = 'Finished searching ' + selected.length + ' PDFs. Verified evidence in ' + pdfEvidenceItems.length + ' document(s).';
+    } else {
+      $('status').textContent = 'No verifiable evidence was found in the selected PDFs. Unsuccessful searches were not charged.';
+    }
+  }
   $('share-evidence').onclick=shareCurrentPdfEvidence;
+  $('multi-find').onclick=openMultiPdfDialog;
+  $('multi-pdf-close').onclick=()=>$('multi-pdf-dialog').close();
+  $('multi-pdf-cancel').onclick=()=>$('multi-pdf-dialog').close();
+  $('multi-pdf-run').onclick=runMultiPdfSearch;
   $('evidence-prev').onclick=()=>navigatePdfEvidence(-1);
   $('evidence-next').onclick=()=>navigatePdfEvidence(1);
   $('find').onclick=search;$('question').addEventListener('keydown',e=>{if(e.key==='Enter')search();if(e.key==='Escape')window.close()});$('close').onclick=()=>window.close();
