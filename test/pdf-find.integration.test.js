@@ -25,9 +25,11 @@ test("OCR candidate detection includes sparse mixed pages but skips pages with s
   const pages = new Map([
     [1, "Scanned report page number 1"],
     [2, "A".repeat(140) + " " + "word ".repeat(20)],
-    [3, "Short visible fragment only"]
+    [3, "Short visible fragment only"],
+    [4, "Figure 2: Revenue by segment, FY2025 and FY2026"],
+    [5, "Chart: " + "selectable narrative ".repeat(100)]
   ]);
-  assert.deepEqual(pagesNeedingOcr(pages), [1, 3]);
+  assert.deepEqual(pagesNeedingOcr(pages), [1, 3, 4]);
 });
 
 test("OCR text is accepted only when it materially improves a sparse page", () => {
