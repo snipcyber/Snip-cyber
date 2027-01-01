@@ -1104,6 +1104,7 @@
       pdfEvidenceItems = [];
       pdfEvidenceIndex = 0;
     }
+    let reservationId = null;
     try {
       if (!viewerLoadPromise) startViewerLoad(false);
       await viewerLoadPromise;
@@ -1113,8 +1114,6 @@
       }
       if (sourceTitle) $('pdf-title').textContent = sourceTitle;
     diag('search-start', { question, pdfUrl });
-    let reservationId = null;
-    try {
       const reservation = await send({type:'SNIP_USAGE_RESERVE'});
       if (!reservation?.ok || !reservation.reservation_id) throw new Error(reservation?.error || 'Sign in to reserve a Snip search.');
       reservationId = reservation.reservation_id;
