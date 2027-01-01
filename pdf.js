@@ -476,6 +476,7 @@
   async function buildPdfIndex(app) {
     if (pdfIndexBuilds.has(app.pdfDocument)) return pdfIndexBuilds.get(app.pdfDocument);
     const task = (async () => {
+      const startedAt = Date.now();
       const total = Number(app?.pdfDocument?.numPages) || 0;
       if (!total) throw new Error('The PDF has no readable pages.');
 
@@ -500,7 +501,16 @@
         }
       };
       await Promise.all(Array.from({ length: concurrency }, () => worker()));
-      return { indexed, total, concurrency };
+      const elapsedMs = Date.now() - startedAt;
+      const summary = {
+        indexed,
+        total,
+        concurrency,
+        elapsedMs,
+        pagesPerSecond: Number((indexed / Math.max(elapsedMs / 1000, 0.001)).toFixed(2))
+      };
+      diag('pdf-index-complete', summary);
+      return summary;
     })();
     pdfIndexBuilds.set(app.pdfDocument, task);
     task.catch(() => {
