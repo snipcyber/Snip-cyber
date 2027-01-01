@@ -55,3 +55,18 @@ test("Executive Brief is removed from the PDF product and message handler", () =
   assert.doesNotMatch(pdf, /createExecutiveBrief|SNIP_BACKEND_PDF_SUMMARY/);
   assert.doesNotMatch(background, /SNIP_BACKEND_PDF_SUMMARY|\/api\/summary/);
 });
+
+test("multi-PDF chooser deduplicates documents, prioritizes the current PDF, and defaults to five selections", () => {
+  assert.match(pdf, /if \(!known\.has\(doc\.url\)\) known\.set\(doc\.url, doc\)/);
+  assert.match(pdf, /Number\(b\.url === pdfUrl\) - Number\(a\.url === pdfUrl\)/);
+  assert.match(pdf, /checkbox\.checked = index < 5/);
+  assert.match(pdf, /selected\.length > 5/);
+});
+
+test("multi-PDF search keeps the single-PDF Find action locked between document searches", () => {
+  assert.match(pdf, /finally \{ searchInProgress = false; \$\('find'\)\.disabled=multiSearchInProgress; \}/);
+  assert.match(pdf, /multiSearchEvidence\.push\(selectedForUi\)/);
+  assert.match(pdf, /SNIP_USAGE_RESERVE/);
+  assert.match(pdf, /SNIP_USAGE_COMMIT/);
+  assert.match(pdf, /SNIP_USAGE_RELEASE/);
+});
