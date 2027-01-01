@@ -1090,7 +1090,7 @@
     } catch (error) { $('status').textContent = 'Could not open this evidence: ' + (error && error.message || String(error)); }
   }
   let searchInProgress = false;
-  async function search() { return searchPdfSource(pdfUrl, ''); }
+  async function search() { if (multiSearchInProgress) return; return searchPdfSource(pdfUrl, ''); }
   async function searchPdfSource(targetUrl = pdfUrl, sourceTitle = '') {
     const question=$('question').value.trim(); if(!question || searchInProgress) return;
     searchInProgress = true;
@@ -1357,6 +1357,7 @@
       for (let i = 0; i < selected.length; i += 1) {
         $('status').textContent = 'Searching PDF ' + (i + 1) + ' of ' + selected.length + ': ' + selected[i].title;
         await searchPdfSource(selected[i].url, selected[i].title);
+        $('find').disabled = true;
       }
     } catch (error) {
       $('status').textContent = 'Multi-PDF search stopped: ' + (error?.message || String(error));
