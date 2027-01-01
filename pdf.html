@@ -14,8 +14,23 @@
     <div class="snip-row">
       <input id="question" autofocus placeholder="Ask a question about this PDF...">
       <button id="find">Find</button>
+      <button id="multi-find" type="button" title="Search multiple open PDFs">Across PDFs</button>
       <button id="close" aria-label="Close">×</button>
     </div>
+    <dialog id="multi-pdf-dialog" aria-labelledby="multi-pdf-heading">
+      <form method="dialog" id="multi-pdf-form">
+        <div class="multi-pdf-heading">
+          <strong id="multi-pdf-heading">Search open PDFs</strong>
+          <button type="button" id="multi-pdf-close" aria-label="Close">×</button>
+        </div>
+        <p class="multi-pdf-note">Choose the documents to search. Each document with verified evidence uses one Snip search.</p>
+        <div id="multi-pdf-list" class="multi-pdf-list"></div>
+        <div class="multi-pdf-actions">
+          <button type="button" id="multi-pdf-cancel" class="secondary">Cancel</button>
+          <button type="button" id="multi-pdf-run">Search selected PDFs</button>
+        </div>
+      </form>
+    </dialog>
     <section id="answer-panel" class="answer-panel" hidden aria-live="polite">
       <div class="answer-label">ANSWER</div>
       <p id="answer-text" class="answer-text"></p>
