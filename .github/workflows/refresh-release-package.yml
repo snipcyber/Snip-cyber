@@ -21,6 +21,12 @@ on:
 permissions:
   contents: write
 
+# The workflow commits the ZIP back to main. Serialize package refreshes so
+# simultaneous source pushes cannot race and reject one another's git push.
+concurrency:
+  group: snip-chrome-release-package
+  cancel-in-progress: false
+
 jobs:
   refresh-existing-package:
     runs-on: ubuntu-latest
