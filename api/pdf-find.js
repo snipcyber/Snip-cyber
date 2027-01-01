@@ -178,7 +178,13 @@ export function pagesNeedingOcr(pageTexts) {
   for (const [page, value] of pageTexts instanceof Map ? pageTexts : []) {
     const text = String(value || "").replace(/\s+/g, " ").trim();
     const words = text.match(/[\p{L}\p{N}]{2,}/gu) || [];
-    if (text.length < 100 && words.length < 18) candidates.push(page);
+    const sparse = text.length < 100 && words.length < 18;
+    // A chart may be image-only even when its caption and surrounding text are
+    // selectable. OCR compact figure pages to recover labels and axis values;
+    // accept OCR only when it materially improves the extracted page text.
+    const chartPage = /\b(?:figure|fig\.?|chart|graph|plot)\s*(?:\d+|[A-Z])?\b/i.test(text) &&
+      text.length < 1200 && words.length < 160;
+    if (sparse || chartPage) candidates.push(page);
   }
   return candidates;
 }
