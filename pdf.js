@@ -1296,7 +1296,7 @@
       diag('search-error', { message: e?.message || String(e) });
       $('status').textContent=(sourceTitle ? sourceTitle + ': ' : '') + (e?.message||'Snip could not search this PDF.');
     }
-    finally { searchInProgress = false; $('find').disabled=false; }
+    finally { searchInProgress = false; $('find').disabled=multiSearchInProgress; }
   }
   function titleFromPdfUrl(url) {
     try { return decodeURIComponent(new URL(url).pathname.split('/').pop() || 'PDF document'); }
@@ -1307,27 +1307,47 @@
     const result = await send({ type: 'SNIP_LIST_OPEN_PDFS' });
     if (!result?.ok) { $('status').textContent = result?.error || 'Could not list open PDFs.'; return; }
     const documents = Array.isArray(result.documents) ? result.documents : [];
-    const known = new Map(documents.map(doc => [doc.url, doc]));
-    if (pdfUrl && !known.has(pdfUrl)) known.set(pdfUrl, { url: pdfUrl, title: titleFromPdfUrl(pdfUrl), active: true, tabId: originalTabId });
+    const known = new Map();
+    for (const doc of documents) {
+      if (typeof doc?.url !== 'string' || !doc.url) continue;
+      // A PDF opened in more than one tab should appear once in the chooser.
+      if (!known.has(doc.url)) known.set(doc.url, doc);
+    }
+    if (pdfUrl) {
+      const current = known.get(pdfUrl);
+      known.set(pdfUrl, {
+        ...(current || {}),
+        url: pdfUrl,
+        title: current?.title || titleFromPdfUrl(pdfUrl),
+        active: true,
+        tabId: current?.tabId || originalTabId
+      });
+    }
+    const orderedDocuments = [...known.values()].sort((a, b) =>
+      Number(b.url === pdfUrl) - Number(a.url === pdfUrl) ||
+      Number(b.active === true) - Number(a.active === true)
+    );
     const list = $('multi-pdf-list');
     list.replaceChildren();
-    for (const doc of [...known.values()].slice(0, 12)) {
+    for (const [index, doc] of orderedDocuments.slice(0, 12).entries()) {
       const label = document.createElement('label');
       label.className = 'multi-pdf-option';
       const checkbox = document.createElement('input');
       checkbox.type = 'checkbox';
-      checkbox.checked = true;
+      // The search limit is five PDFs. Make the default selection valid so
+      // users with many open documents can start immediately.
+      checkbox.checked = index < 5;
       checkbox.value = doc.url;
       checkbox.dataset.title = doc.title || titleFromPdfUrl(doc.url);
       const copy = document.createElement('span');
       copy.textContent = doc.title || titleFromPdfUrl(doc.url);
       const detail = document.createElement('small');
-      detail.textContent = doc.active ? 'Current tab' : 'Open PDF tab';
+      detail.textContent = doc.url === pdfUrl ? 'Current PDF' : doc.active ? 'Active PDF tab' : 'Open PDF tab';
       copy.appendChild(detail);
       label.append(checkbox, copy);
       list.appendChild(label);
     }
-    if (!known.size) {
+    if (!orderedDocuments.length) {
       const empty = document.createElement('p');
       empty.textContent = 'No open PDF tabs were found.';
       list.appendChild(empty);
